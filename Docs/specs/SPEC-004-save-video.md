@@ -1,0 +1,236 @@
+# SPEC-004 — Save video: record, convert to MP4, write the project files
+
+> **Key:** SAVE — rule IDs read `BR-SAVE-1`, criteria `AC-1`
+> **Status:** Draft
+> **Created:** 2026-12-07
+> **Last updated:** 2026-12-07
+> **Sources:** `Docs/SPEC.md` §2 (stage 4), §3, §4.2, §4.4, §5.4, §9 step 6, §10, §11 AC 8 (design doc, 2026-12-07)
+
+## 1. Problem
+
+Once the user approves a preview, they want a normal video file they can post or share. It should play on any phone or computer, and the prompt, brief and animation spec that made it should be saved alongside so it can be reproduced or remade later in another tool. Today an approved preview exists only inside the browser.
+
+## 2. Scope
+
+**In scope:**
+- stage 4, **Approve & save video**: real-time recording of the preview
+- uploading the recording to the app
+- converting it to MP4
+- the output folder and the files in it
+- **Open folder** and **Keep editing**
+
+**Out of scope:**
+- choosing a resolution, frame rate or quality (fixed below)
+- audio
+- trimming
+- exporting anything other than the current approved preview
+- uploading anywhere outside the user's machine
+
+**Depends on:**
+- SPEC-001: server, project state, chat lock, origin rule
+- SPEC-002: frame computation, so the recording matches the preview
+- SPEC-003: stage 3 and the approved prompt and spec
+- SPEC-005 is optional: its variants file is written when variants exist
+
+## 3. Behavior
+
+### 3.1 Saving
+
+**Pre-conditions:**
+- stage `preview`
+- the project has an animation spec
+- the browser can record the canvas (§6)
+
+| Step | What happens | Source |
+|---|---|---|
+| 1 | The user presses **Approve & save video**. Stage → `export`; the chat is locked; the monitor shows a progress bar. | `Docs/SPEC.md` §2 |
+| 2 | The project state is saved immediately, not after the usual 300 ms delay, so the server's copy matches what the user approved (BR-SAVE-3). | [DIRECTIONAL] |
+| 3 | The animation plays once from t = 0 for exactly `duration` seconds in real time, while the frame is recorded at 30 fps and about 8 Mbps. The progress bar shows elapsed / duration. | `Docs/SPEC.md` §5.4 |
+| 4 | The browser records MP4 (H.264) if it can, otherwise WebM. Preference: MP4 with H.264, MP4, WebM with VP9, WebM. | `Docs/SPEC.md` §5.4 |
+| 5 | The recording is uploaded to the app with its container type. | `Docs/SPEC.md` §4.2 |
+| 6 | The app creates the output folder (§3.2) and stores the upload in it. | `Docs/SPEC.md` §4.4 |
+| 7 | The app converts it to the final MP4 (§3.3). If that works, the raw recording is deleted; if not, the raw recording is kept as the video. | `Docs/SPEC.md` §4.4 |
+| 8 | The app writes the project files next to the video, from the saved project state (§3.2). | `Docs/SPEC.md` §4.4 |
+| 9 | The monitor shows "Saved to <folder>" with **Open folder** and **Keep editing**. If the video stayed WebM, the message says so. | `Docs/SPEC.md` §2, §5.4 |
+
+**Post-conditions:**
+- One new folder in `output/` holding one video and the project files.
+- The project itself is unchanged: same prompt, spec and `ver`.
+
+After saving:
+- **Keep editing** returns to stage `preview` and unlocks the chat.
+- **Open folder** opens the new folder in Explorer or Finder.
+
+### 3.2 Output folder
+
+Location: `output/<title-slug>_<YYYY-MM-DD_HHMMSS>/` inside the app folder, using local time (`Docs/SPEC.md` §4.4).
+
+**Title slug** [DIRECTIONAL]:
+- the brief's title, lower-cased
+- every run of characters other than a–z and 0–9 becomes `-`
+- leading and trailing `-` are removed
+- cut to 60 characters
+- `animation` if the result is empty
+
+**Contents:**
+
+| File | Content | When |
+|---|---|---|
+| `<title-slug>.mp4` | The converted video | Conversion succeeded |
+| `recording.webm` or `recording.mp4` | The unconverted recording | Conversion failed or no converter |
+| `prompt.txt` | The approved final prompt | Always |
+| `brief.json` | The brief | Always |
+| `animation-spec.json` | The animation spec (SPEC-002 format) | Always |
+| `prompts-for-veo-kling-runway.txt` | The platform prompts (format: SPEC-005 §3) | Only if variants exist |
+
+### 3.3 The final MP4
+
+The video must play in QuickTime, Windows' built-in player, and browsers, and start before it has fully downloaded. That means:
+- H.264 video, 4:2:0 colour
+- metadata at the front of the file
+- 30 fps at the frame size of SPEC-002 §3.1
+
+How the recording is converted (`Docs/SPEC.md` §4.4):
+- **WebM:** re-encoded at high quality (visually lossless).
+- **MP4:** repackaged without re-encoding.
+
+The converter is the bundled one. If that's missing, the one installed on the system is used. If neither exists, the raw recording is kept and `converted` is false (`Docs/SPEC.md` §3).
+
+## 4. Rules
+
+| # | Rule | Source |
+|---|---|---|
+| BR-SAVE-1 | The saved video MUST be the same animation as the approved preview: same frames, same duration. | `Docs/SPEC.md` §2; SPEC-002 BR-PLAYER-5 |
+| BR-SAVE-2 | The saved video's duration MUST be within ±0.25 s of the spec's `duration`. | `Docs/SPEC.md` §11 AC 8 ("exactly the duration"); tolerance [DIRECTIONAL] |
+| BR-SAVE-3 | The prompt, brief, spec and variants files MUST match the project as it was when the user pressed **Approve & save video**. | [DIRECTIONAL] follows from BR-SAVE-1 |
+| BR-SAVE-4 | Every save MUST create a new folder. An existing save is never overwritten. | [DIRECTIONAL] |
+| BR-SAVE-5 | The app MUST open only folders inside `output/`. Any other path is refused. | `Docs/SPEC.md` §4.2, §10 |
+| BR-SAVE-6 | Uploads MUST be written to disk as they arrive, with no size cap. | `Docs/SPEC.md` §4.2 |
+| BR-SAVE-7 | A save that fails MUST leave no partial folder in `output/`. The one exception: conversion fails after a complete upload, and the raw recording is kept as the video. | [DIRECTIONAL] |
+
+## 5. Contracts
+
+### `POST /api/save-video?ext=webm|mp4`
+
+| | |
+|---|---|
+| **Inputs** | Query `ext`: `webm` or `mp4`, required. Body: the raw recording bytes. |
+| **Returns** | `{"dir": "<absolute folder path>", "video": "<absolute video file path>", "converted": bool}` |
+| **Repeat call** | Not idempotent. Each call creates a new folder (BR-SAVE-4). The UI locks during a save, so a repeat only comes from a deliberate second save. |
+
+| Failure | Status | Retryable? |
+|---|---|---|
+| Foreign `Host` or `Origin` (SPEC-001 BR-SHELL-4) | 403 | No |
+| `ext` missing or not `webm`/`mp4` | 400 | No |
+| Empty body | 400 | No |
+| No saved project, or it has no animation spec | 409, "Nothing to save yet — render a preview first." | No |
+| Upload interrupted | Folder removed (BR-SAVE-7); no response reaches the page | Yes |
+| Disk full or write error | 500, "Couldn't save the video: <reason>"; folder removed | Yes, after freeing space |
+| Conversion fails | Not an error: 200 with `converted: false`, raw recording kept | — |
+
+### `POST /api/open`
+
+| | |
+|---|---|
+| **Inputs** | `{"dir"?: string}`, an absolute path |
+| **Returns** | `{"ok": true}` after asking the OS to open the folder |
+| **Repeat call** | Opens the folder again; harmless |
+
+| Failure | Status | Retryable? |
+|---|---|---|
+| Foreign `Host` or `Origin` | 403 | No |
+| `dir` resolves outside `output/`, including through `..` or a link | 403 | No |
+| `dir` doesn't exist | 404 | No |
+| No `dir` given | Opens `output/` itself (created if missing) | — |
+
+## 6. Failure and edge behavior
+
+| Condition | Expected behavior | Recovery |
+|---|---|---|
+| Browser can't record the canvas | System line "This browser can't record video. Try current Chrome, Edge or Safari."; stays in `preview` [DIRECTIONAL] | Switch browser |
+| Tab hidden or minimised during recording | Recording is cancelled. System line "Recording stopped because the tab was hidden — keep it visible while saving."; back to `preview` [DIRECTIONAL] | Save again |
+| Upload or server error | System line with the error message; back to `preview`; chat unlocked | Save again |
+| No converter available | Saved as WebM or MP4 as recorded; the message notes it wasn't converted | Install a converter, or use the file as is |
+| Page reloaded during export | Reopens at `preview` (SPEC-001 §3.3); the server removes the partial folder when the upload breaks (BR-SAVE-7) | Save again |
+| Two saves in the same second | The second folder gets a `-2` suffix (`-3`, …) [DIRECTIONAL] | — |
+| Two tabs saving at once | Each gets its own folder (BR-SAVE-4) | — |
+| Title empty or all symbols | Slug `animation` (§3.2) | — |
+| Volume | Largest video: 30 s × 8 Mbps ≈ 30 MB raw, written to disk as it arrives (BR-SAVE-6). One folder per save; `output/` is never listed or paginated by the app. | — |
+| Cross-user access | Not applicable (SPEC-001 §7) | — |
+
+## 7. Access and data handling
+
+Single local user (SPEC-001 §7). The saved files contain the user's prompt and brief (personal free text, SPEC-003 §7). They stay on the user's machine in `output/`, which is git-ignored (SPEC-001 BR-SHELL-8). Nothing is uploaded elsewhere.
+
+## 8. Non-functional
+
+- Recording takes `duration` seconds of real time (2–30 s).
+- Conversion of a 30 s 1280×720 WebM finishes within 60 s on a recent laptop [DIRECTIONAL].
+- Largest upload ≈ 30 MB (§6).
+
+## 9. Configuration and observability
+
+**Config:** none new.
+
+**Log events worth keeping** (terminal):
+
+| Event | Level | Fields |
+|---|---|---|
+| Video saved | info | dir, ext, converted, bytes, duration in ms |
+| Conversion failed | warn | dir, first 300 chars of converter error |
+| Save failed | error | reason |
+| Open refused | warn | requested path |
+
+## 10. Acceptance criteria
+
+Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a temporary output folder.
+
+| # | Criterion | Tier |
+|---|---|---|
+| AC-1 | **Approve & save video** records for the spec's duration (±0.25 s), writes an MP4 to a new `output/<slug>_<timestamp>/` along with `prompt.txt`, `brief.json` and `animation-spec.json`, and **Open folder** opens it in Explorer/Finder. Checked in each browser in SPEC-001 BR-SHELL-11. | manual |
+| AC-2 | Uploading a WebM fixture produces an H.264 MP4 with metadata at the front, deletes `recording.webm` and returns `converted: true`. | integration |
+| AC-3 | Uploading an MP4 fixture repackages it without re-encoding. | integration |
+| AC-4 | With no converter available, the raw recording is kept and `converted: false` is returned. | integration |
+| AC-5 | The project files match the saved project. The variants file exists only when variants exist. | integration |
+| AC-6 | A bad `ext` or empty body returns 400; a project with no spec returns 409; a foreign origin returns 403. | integration |
+| AC-7 | An interrupted upload leaves no folder in `output/`. | integration |
+| AC-8 | Two saves in the same second create two folders (the second with `-2`). | integration |
+| AC-9 | `/api/open` with a path outside `output/`, including `output/../`, returns 403. A missing folder returns 404. No `dir` opens `output/`. | integration |
+| AC-10 | Slug rules: "Sunset Sail!" → `sunset-sail`; "★★★" → `animation`; a 100-character title is cut to 60. | unit |
+| AC-11 | Hiding the tab during recording cancels it, shows the message and returns to `preview`. | manual |
+| AC-12 | After saving, **Keep editing** returns to `preview` with the same prompt, spec and `ver`. | manual |
+
+## 12. References
+
+- `Docs/SPEC.md` §4.4, §5.4: source design
+- SPEC-001: project state, export → preview on reload, origin rule, git-ignore rule
+- SPEC-002: frame size and frame computation
+- SPEC-003: stage 3 and the approved prompt
+- SPEC-005: variants file format
+
+## 13. Examples
+
+**A normal save.**
+- Project: title "Sunset Sail", 16:9, duration 8, `ver` 3, no variants. Pressed at 2026-12-07 14:05:09 in Chrome.
+- Chrome records MP4, which is uploaded with `ext=mp4`.
+- Folder `output/sunset-sail_2026-12-07_140509/` contains `sunset-sail.mp4` (8.0 s ± 0.25), `prompt.txt`, `brief.json` and `animation-spec.json`. There's no variants file.
+- Response: `converted: true`. The monitor shows "Saved to …/sunset-sail_2026-12-07_140509".
+
+**No converter.**
+- Same project in a browser that records only WebM, with no converter available.
+- The folder holds `recording.webm` plus the three project files.
+- Response: `converted: false`. The message says the video was saved as WebM.
+
+## 15. Decision Log
+
+| Date | Decision | Rationale | Impact |
+|---|---|---|---|
+| 2026-12-07 | Duration tolerance ±0.25 s | "Exactly the duration" (`Docs/SPEC.md` §11) needs a testable number; real-time recording has frame-level jitter | BR-SAVE-2, AC-1 |
+| 2026-12-07 | State saved immediately before recording; files reflect the moment of approval | The usual 300 ms save delay could otherwise write files from a stale copy | BR-SAVE-3, step 2 |
+| 2026-12-07 | Hidden tab cancels the recording | Browsers slow down hidden tabs, which would produce a jerky or wrong-length video | §6 |
+
+## 16. Changelog
+
+| Date | Change |
+|---|---|
+| 2026-12-07 | Initial version |
