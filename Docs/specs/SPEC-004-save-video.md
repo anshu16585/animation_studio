@@ -55,7 +55,7 @@ Once the user approves a preview, they want a normal video file they can post or
 
 **Post-conditions:**
 - One new folder in `output/` holding one video and the project files.
-- The project itself is unchanged: same prompt, spec and `ver`.
+- The project itself is unchanged: same prompt, spec and `version`.
 
 After saving:
 - **Keep editing** returns to stage `preview` and unlocks the chat.
@@ -88,7 +88,9 @@ Location: `output/<title-slug>_<YYYY-MM-DD_HHMMSS>/` inside the app folder, usin
 The video must play in QuickTime, Windows' built-in player, and browsers, and start before it has fully downloaded. That means:
 - H.264 video, 4:2:0 colour
 - metadata at the front of the file
-- 30 fps at the frame size of SPEC-002 §3.1
+- the frame size of SPEC-002 §3.1
+
+The recording is captured at 30 fps. The final file keeps the recording's frame timing: no frames are added or dropped to force a constant rate [DIRECTIONAL: an MP4 recording is repackaged without re-encoding (`Docs/SPEC.md` §4.4), so a constant-rate guarantee isn't possible on that path].
 
 How the recording is converted (`Docs/SPEC.md` §4.4):
 - **WebM:** re-encoded at high quality (visually lossless).
@@ -198,7 +200,9 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 | AC-9 | `/api/open` with a path outside `output/`, including `output/../`, returns 403. A missing folder returns 404. No `dir` opens `output/`. | integration |
 | AC-10 | Slug rules: "Sunset Sail!" → `sunset-sail`; "★★★" → `animation`; a 100-character title is cut to 60. | unit |
 | AC-11 | Hiding the tab during recording cancels it, shows the message and returns to `preview`. | manual |
-| AC-12 | After saving, **Keep editing** returns to `preview` with the same prompt, spec and `ver`. | manual |
+| AC-12 | After saving, **Keep editing** returns to `preview` with the same prompt, spec and `version`. | manual |
+| AC-13 | Frames of the saved video at the start, middle and end match the preview paused at those times. | manual |
+| AC-14 | A 100 MB upload is accepted and written in full, and the server's memory use stays flat. | integration |
 
 ## 12. References
 
@@ -211,7 +215,7 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 ## 13. Examples
 
 **A normal save.**
-- Project: title "Sunset Sail", 16:9, duration 8, `ver` 3, no variants. Pressed at 2026-12-07 14:05:09 in Chrome.
+- Project: title "Sunset Sail", 16:9, duration 8, `version` 3, no variants. Pressed at 2026-12-07 14:05:09 in Chrome.
 - Chrome records MP4, which is uploaded with `ext=mp4`.
 - Folder `output/sunset-sail_2026-12-07_140509/` contains `sunset-sail.mp4` (8.0 s ± 0.25), `prompt.txt`, `brief.json` and `animation-spec.json`. There's no variants file.
 - Response: `converted: true`. The monitor shows "Saved to …/sunset-sail_2026-12-07_140509".
@@ -227,6 +231,7 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 |---|---|---|---|
 | 2026-12-07 | Duration tolerance ±0.25 s | "Exactly the duration" (`Docs/SPEC.md` §11) needs a testable number; real-time recording has frame-level jitter | BR-SAVE-2, AC-1 |
 | 2026-12-07 | State saved immediately before recording; files reflect the moment of approval | The usual 300 ms save delay could otherwise write files from a stale copy | BR-SAVE-3, step 2 |
+| 2026-12-07 | 30 fps is the capture rate; the final file keeps the recording's frame timing | MP4 recordings are repackaged without re-encoding (`Docs/SPEC.md` §4.4), which can't change frame timing | §3.3 |
 | 2026-12-07 | Hidden tab cancels the recording | Browsers slow down hidden tabs, which would produce a jerky or wrong-length video | §6 |
 
 ## 16. Changelog

@@ -88,6 +88,8 @@ While a task runs:
 
 When a recommended third-party skill isn't installed, the director skips it and the task still completes (`Docs/SPEC.md` §6.2).
 
+**Where the app's skills live.** The app's skills live in a folder of their own inside the app, separate from the developer's project skills. The README names it, so users know where to drop optional skills (SPEC-001 §3.6). [DIRECTIONAL: the folder is chosen in the plan, together with the way BR-FLOW-1 is enforced.]
+
 ### 3.3 Stages 1–3
 
 | Stage | User action | Task sent | On `done` |
@@ -96,11 +98,11 @@ When a recommended third-party skill isn't installed, the director skips it and 
 | | Presses **Brief looks right — write the final prompt**. Enabled once a brief exists; highlighted when `ready` is true [DIRECTIONAL]. | `write-prompt` with the brief and transcript | The prompt is replaced; stage → `prompt` |
 | **2 Final prompt** (`prompt`) | Sends a chat message | `edit-prompt` with the brief, prompt and the message as `request` | `reply` added to chat; prompt replaced |
 | | Edits the prompt text by hand | — | The edited text becomes the prompt and is saved (SPEC-001 §3.3) |
-| | Presses **Approve & render preview** | `spec` with the prompt and brief | Spec stored; `ver` + 1; stage → `preview`; playback restarts at 0 (SPEC-002 §3.6) |
+| | Presses **Approve & render preview** | `spec` with the prompt and brief | Spec stored; `version` + 1; stage → `preview`; playback restarts at 0 (SPEC-002 §3.6) |
 | | Presses **Back to brief** | — | Stage → `brief`. The prompt is kept until the next `write-prompt` replaces it [DIRECTIONAL]. |
 | | Presses **Copy** | — | Copies the prompt (SPEC-001 §3.5) |
-| **3 Preview & correct** (`preview`) | Sends a chat message | `revise` with the prompt, spec and the message as `request` | `reply` added to chat; prompt and spec both replaced; `ver` + 1; playback restarts at 0 |
-| | Presses **Edit prompt** | — | Stage → `prompt`. Approving again generates a new spec and `ver` + 1 [DIRECTIONAL] |
+| **3 Preview & correct** (`preview`) | Sends a chat message | `revise` with the prompt, spec and the message as `request` | `reply` added to chat; prompt and spec both replaced; `version` + 1; playback restarts at 0 |
+| | Presses **Edit prompt** | — | Stage → `prompt`. Approving again generates a new spec and `version` + 1 [DIRECTIONAL] |
 | | Presses **Copy prompt** | — | Copies the prompt |
 | | Presses **Approve & save video** | — | SPEC-004 |
 | | Presses **Make Veo / Kling / Runway prompts** | — | SPEC-005 |
@@ -110,7 +112,7 @@ The monitor's status tag reads "Preview v<ver>" in stage 3 (`Docs/SPEC.md` §2).
 **User messages.** Each message the user sends is added to the chat as a user bubble before its task starts.
 
 **On `error`:**
-- The brief, prompt, spec, `ver` and stage stay exactly as they were.
+- The brief, prompt, spec, `version` and stage stay exactly as they were.
 - The user's message stays in the chat, and they can send again.
 
 ## 4. Rules
@@ -128,6 +130,9 @@ The monitor's status tag reads "Preview v<ver>" in stage 3 (`Docs/SPEC.md` §2).
 | BR-FLOW-9 | If the page disconnects (closed tab, reload, Start over) while a task runs, the server MUST stop the task so no more credits are spent. | [DIRECTIONAL] |
 | BR-FLOW-10 | Scene timings in a written or edited prompt MUST add up to the brief's duration. | `Docs/SPEC.md` §7.2 |
 | BR-FLOW-11 | The app works without any third-party skill installed. | `Docs/SPEC.md` §6.2 |
+| BR-FLOW-12 | The app's skills MUST live apart from developer tooling. The app's skills never load into a developer's Claude session in the app folder, and developer skills never load into the app (BR-FLOW-1). | User, 2026-12-07 (Decision Log); supersedes `Docs/SPEC.md` §3 and §6.2's shared `.claude/skills/` folder |
+
+BR-FLOW-5's "at most two questions" and BR-FLOW-10's timing sum are instructions to Claude. The app doesn't reject an answer that breaks them; AC-1 and AC-9 check them by hand.
 
 ## 5. Contracts
 
@@ -153,14 +158,14 @@ Failures during the run are `error` events (§6).
 
 | Task | Inputs | What Claude does | Answer | Valid when |
 |---|---|---|---|---|
-| `brief` | `brief` (or null), `transcript` | Turns the idea into a brief for a short 2D animation. Asks at most two short, specific questions about what's still unclear (story beats, style, mood, length, format, on-screen text) and offers concrete options. When nothing important is open, says the brief is ready and the user can press "Write the final prompt". | `{"reply", "brief": {"title", "logline", "duration_s", "aspect": "16:9"\|"9:16"\|"1:1", "style", "mood", "palette": ["#hex" × 4–6], "text_on_screen", "scenes": [{"description", "seconds"}]}, "ready": bool}` | `reply` is a non-empty string under 90 words; `brief` is an object |
+| `brief` | `brief` (or null), `transcript` | Turns the idea into a brief for a short 2D animation. Asks at most two short, specific questions about what's still unclear (story beats, style, mood, length, format, on-screen text) and offers concrete options. When nothing important is open, says the brief is ready and the user can press "Write the final prompt". | `{"reply", "brief": {"title", "logline", "duration_s", "aspect": "16:9"\|"9:16"\|"1:1", "style", "mood", "palette": ["#hex" × 4–6], "text_on_screen", "scenes": [{"description", "seconds"}]}, "ready": bool}` | `reply` is a non-empty string; `brief` is an object |
 | `write-prompt` | `brief`, `transcript` | Writes one self-contained production prompt in this order: format and length, visual style, palette (hex), mood, then each scene with timing, motion, camera and on-screen text, then the ending. Plain prose with short scene lines, no headings. | `{"prompt"}` | `prompt` is a non-empty string |
-| `edit-prompt` | `brief`, `prompt`, `request` | Applies the request and returns the whole updated prompt | `{"reply", "prompt"}` | both non-empty strings; `reply` 1–2 sentences |
+| `edit-prompt` | `brief`, `prompt`, `request` | Applies the request and returns the whole updated prompt | `{"reply", "prompt"}` | both non-empty strings |
 | `spec` | `prompt`, `brief` | Reads the format reference and builds a polished animation spec: layered backgrounds, multi-shape characters, eased motion, gentle loops, faded scene changes | `{"spec": {…SPEC-002 format}}` | `spec` is an object with a `layers` array |
 | `revise` | `prompt`, `spec`, `request` | Applies the correction to **both** the prompt and the spec (BR-FLOW-4) | `{"reply", "prompt", "spec"}` | all three present; `spec` as above |
 | `variants` | | Defined in SPEC-005 §5 | | |
 
-An answer that fails "Valid when" is a format error (§6).
+An answer that fails "Valid when" is a format error (§6). "Valid when" checks only that fields are present and of the right type. Length and style guidance (`reply` under 90 words, 1–2 sentences) is part of the instructions to Claude and never fails an answer [DIRECTIONAL: rejecting a usable answer would cost the user a paid retry].
 
 ## 6. Failure and edge behavior
 
@@ -225,21 +230,22 @@ Tiers as in SPEC-001 §10. Integration tests replace the real Claude run with a 
 | # | Criterion | Tier |
 |---|---|---|
 | AC-1 | A typed rough idea gets a Claude reply with at most 2 questions, the brief card fills in, and the status line shows "Using skill: animation-director". | manual |
-| AC-2 | The skills offered to the app's Claude are exactly the app's own skills. No `build*` skill, personal skill, or project/user instruction file is loaded. | integration |
+| AC-2 | The skills offered to the app's Claude are exactly the app's own skills. No `build*` skill, personal skill, or project/user instruction file is loaded. The app's skills aren't in the developer's project-skill folder (BR-FLOW-12). | integration |
 | AC-3 | The capabilities offered to the app's Claude allow only reading and using skills. Writing, editing, running commands and network access aren't available. | integration |
-| AC-4 | Answer extraction: text around a single JSON object is ignored; answers with no object, or failing "Valid when", produce the format-error message. | unit |
+| AC-4 | Answer extraction: text around a single JSON object is ignored. Answers with no object, or a missing or wrongly typed field, produce the format-error message. A 120-word `reply` is accepted. | unit |
 | AC-5 | A run produces `status` events for each skill used, then exactly one `done` or `error`, and the stream ends. | integration |
 | AC-6 | Unknown task or missing input returns 400. A second request while one runs returns 409. A foreign origin returns 403. | integration |
 | AC-7 | The integration missing, the key rejected, turns exhausted and the 300 s timeout each produce their §6 message. | integration |
 | AC-8 | Closing the page mid-task stops the run on the server. | integration |
-| AC-9 | **Write the final prompt** produces one prompt. Chat requests in stage 2 update it. Manual edits in the text box persist after a reload. | manual |
+| AC-9 | **Write the final prompt** produces one prompt whose scene timings add up to the duration. Chat requests in stage 2 update it. Manual edits in the text box persist after a reload. | manual |
 | AC-10 | **Approve & render preview** plays a preview matching the prompt's aspect and duration, tagged "Preview v1". | manual |
 | AC-11 | A correction in stage 3 changes both the prompt and the preview and bumps the tag to "Preview v2". Unmentioned elements stay the same. | manual |
-| AC-12 | After any failed task, the brief, prompt, spec, `ver` and stage are unchanged. | unit |
+| AC-12 | After any failed task, the brief, prompt, spec, `version` and stage are unchanged. | unit |
 | AC-13 | The transcript holds the last 20 non-system messages, formatted `USER: …` / `CLAUDE: …`. | unit |
 | AC-14 | Claude text containing `<script>` or `<img onerror>` shows as literal text. | manual |
 | AC-15 | The server logs never contain the transcript, prompt, brief or spec text. | integration |
-| AC-16 | With no third-party skills installed, all five tasks complete. | manual |
+| AC-16 | With no third-party skills installed, every task completes, including `variants` (SPEC-005). | manual |
+| AC-17 | The director's format reference names every field and every rule of SPEC-002 §3.2–§3.5 and §3.7, with the same ranges and defaults. | unit |
 
 ## 11. Open questions
 
@@ -263,20 +269,22 @@ None that block the build.
 - Result: two questions, the brief card fills in, still stage `brief`.
 
 **Stage 3, correction.**
-- At `ver` 1 the user sends "make the sun more orange".
+- At `version` 1 the user sends "make the sun more orange".
 - `revise` returns the prompt with the sun described as orange and the spec with only the sun layer's `fill` changed.
-- Result: `ver` 2, playback restarts at 0, tag "Preview v2". Every other layer and timing is identical (BR-FLOW-4).
+- Result: `version` 2, playback restarts at 0, tag "Preview v2". Every other layer and timing is identical (BR-FLOW-4).
 
 **Failure.**
-- At `ver` 2 the user sends "slower start". Claude's final message is prose with no JSON.
+- At `version` 2 the user sends "slower start". Claude's final message is prose with no JSON.
 - `error` event: "Claude answered in an unexpected format. Please try again."
-- Result: `ver` stays 2, prompt and spec unchanged, and the "slower start" message stays in the chat.
+- Result: `version` stays 2, prompt and spec unchanged, and the "slower start" message stays in the chat.
 
 ## 15. Decision Log
 
 | Date | Decision | Rationale | Impact |
 |---|---|---|---|
 | 2026-12-07 | The app's Claude sees only the app's own skills, with no personal skills and no developer skills or instruction files (was all project + user skills) | The app's skill folder is shared with the build-pipeline dev skills; loading those and personal skills would make answers unpredictable and cost more tokens | BR-FLOW-1, AC-2 |
+| 2026-12-07 | The app's skills get their own folder, apart from developer tooling | Follows from the app-only-skills decision; a shared folder would also leak `animation-director` into developer sessions | BR-FLOW-12, SPEC-001 §3.6 |
+| 2026-12-07 | Answer validation is structural only (presence and type) | Length limits are guidance; failing a usable answer costs a paid retry | §5, AC-4 |
 | 2026-12-07 | The eight third-party skills aren't part of the v1 build; they stay optional | Not available on this machine; `Docs/SPEC.md` §6.2 already makes them optional | §2 out of scope, BR-FLOW-11, AC-16 |
 | 2026-12-07 | `variants` moved to its own spec (SPEC-005) | Keeps this spec under the 13-point split line; variants are a self-contained add-on | §2, §5 |
 | 2026-12-07 | Failed tasks leave the project unchanged; one task at a time; disconnect stops the run | `Docs/SPEC.md` doesn't cover failure, concurrency or cancellation | BR-FLOW-7, -8, -9 |

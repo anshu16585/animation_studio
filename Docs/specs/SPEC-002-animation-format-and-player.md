@@ -175,6 +175,11 @@ Claude reads these with the format when it writes or revises a spec (SPEC-003). 
 | BR-PLAYER-5 | Recording (SPEC-004) MUST compute frames exactly as the preview does. | `Docs/SPEC.md` §2 (what you approve is what you save) |
 | BR-PLAYER-6 | If a font hasn't loaded (offline, blocked), text MUST still be drawn in a fallback system font. | [DIRECTIONAL] Google Fonts is the only font source (SPEC-001 BR-SHELL-7) |
 
+Rules proved elsewhere:
+- **BR-PLAYER-1:** no field in §3.2 accepts an image, and unknown types are ignored (AC-6).
+- **BR-PLAYER-4:** proved by SPEC-003 AC-17.
+- **BR-PLAYER-5:** proved by SPEC-004 AC-13.
+
 ## 5. Contracts
 
 The format in §3.2 is the contract. It's produced by Claude (SPEC-003) and consumed by the player and the recorder (SPEC-004). It has no API route of its own; it travels inside the project state (SPEC-001 §3.3) and inside SPEC-003's `spec` and `revise` answers.
@@ -221,6 +226,7 @@ Tiers as in SPEC-001 §10.
 | AC-9 | A spec with a layer that throws while drawing keeps playing, with the other layers visible. | manual |
 | AC-10 | 16:9, 9:16 and 1:1 specs display at the right proportions, within 62% of the window height. | manual |
 | AC-11 | A 60-layer, 400-particle spec plays without visible stutter in each browser in SPEC-001 BR-SHELL-11. | manual |
+| AC-12 | With Google Fonts blocked, text layers still draw in a fallback font. | manual |
 
 ## 12. References
 

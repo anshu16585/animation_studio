@@ -60,12 +60,12 @@ One project-state document holds the whole current project:
 | Field | Meaning | Owned by |
 |---|---|---|
 | `stage` | `brief` \| `prompt` \| `preview` \| `export` | this spec (the field and its persistence); the stage transitions are SPEC-003 and SPEC-004 |
-| `msgs` | chat log, a list of `{r, t}`. `r` is `u` (user), `c` (Claude) or `sys` (system line); `t` is the text | this spec |
+| `messages` | chat log, a list of `{role, text}`; `role` is `user`, `claude` or `system` (a system line) | this spec |
 | `brief` | brief object or null | SPEC-003 |
 | `prompt` | final prompt text | SPEC-003 |
 | `spec` | animation spec or null | SPEC-002 (format), SPEC-003 (lifecycle) |
 | `variants` | `{veo, kling, runway}` or null | SPEC-005 |
-| `ver` | preview version number, 0 before the first preview | SPEC-003 |
+| `version` | preview version number, 0 before the first preview | SPEC-003 |
 
 Saving and restoring:
 - The page saves the whole document to the server 300 ms after the last change, collapsing rapid changes into one save (`Docs/SPEC.md` §5.2).
@@ -100,6 +100,7 @@ The README covers:
 - copying `.env.example` to `.env` and setting the API key, with where to get one
 - the three ways to start the app
 - where videos are saved
+- where to put optional extra skills for the app (SPEC-003 BR-FLOW-12)
 - the optional settings in §9
 - a cost note: each Claude step uses API credits, and generating or revising the animation costs the most (`Docs/SPEC.md` §9)
 
@@ -118,6 +119,8 @@ The README covers:
 | BR-SHELL-9 | UI transitions MUST respect the OS reduced-motion setting. The animation preview itself is exempt. | `Docs/SPEC.md` §10 |
 | BR-SHELL-10 | A saved project-state document MUST be either the previous complete document or the new complete one, never a partial write. | [DIRECTIONAL] a half-written file would lose the whole project; nothing in `Docs/SPEC.md` covers it |
 | BR-SHELL-11 | The app MUST work in current Chrome and Edge on Windows, and current Chrome and Safari on macOS. | `Docs/SPEC.md` §11 AC 10 |
+
+Rules with no criterion of their own: BR-SHELL-6 is a MAY, so there's nothing to fail. BR-SHELL-11 is checked by every manual criterion, run in each listed browser.
 
 ## 5. Contracts
 
@@ -187,7 +190,7 @@ Returns the app page. Responses are never cached (`Docs/SPEC.md` §4.2). The pag
 Single user on their own machine. No accounts, no permissions. The only boundary is the machine: other machines can't connect (BR-SHELL-2), and other websites in the same browser can't call the API (BR-SHELL-4).
 
 **Personal data fields:**
-- `msgs[].t`: free text the user types; may contain anything.
+- `messages[].text`: free text the user types; may contain anything.
 - `brief`, `prompt`: derived from it.
 - `ANTHROPIC_API_KEY`: a secret. Never sent to the browser (health reports only true or false), never printed, never written outside `.env`.
 
@@ -236,9 +239,12 @@ Tiers: **unit** and **integration** run under `node:test` (integration starts a 
 | AC-8 | Restarting the app restores the conversation, stage, prompt and preview. A project saved at stage `export` reopens at `preview`. | manual (restore); unit (the export → preview rule) |
 | AC-9 | Start over resets only on a second click within 3 s; after 3 s the button reverts. | manual |
 | AC-10 | An unreadable state file makes `GET /api/state` return `{}` and logs a warning. | integration |
-| AC-11 | Below 900 px wide, the monitor stacks above the chat; light and dark themes follow the OS; every control is at least 44 px tall and shows a focus ring. | manual |
+| AC-11 | Below 900 px wide, the monitor stacks above the chat. Light and dark themes follow the OS. Every control is at least 44 px tall and shows a focus ring. With reduced motion on, UI transitions are off and the preview still animates. | manual |
 | AC-12 | Under Node older than 22, `npm start` exits with the required-version message. | manual |
 | AC-13 | The package manifest declares exactly the two runtime dependencies of BR-SHELL-5 and no development dependencies. | unit |
+| AC-14 | If writing a new project document fails partway (simulated write error), `GET /api/state` still returns the previous complete document. | integration |
+| AC-15 | The ignore list covers `.env`, `data/`, `output/` and installed dependencies. | unit |
+| AC-16 | During a full flow (brief → save), the browser's network panel shows no external requests except Google Fonts, and the server opens no outbound connections except Claude's. | manual |
 
 ## 11. Open questions
 
@@ -254,7 +260,7 @@ None that block the build.
 
 ## 13. Examples
 
-**Restoring a project after a restart.** The saved document has `stage: "export"`, `ver: 2` and 14 messages. On load: stage `preview`, `ver` 2, 14 messages shown, the version 2 spec playing in the monitor.
+**Restoring a project after a restart.** The saved document has `stage: "export"`, `version: 2` and 14 messages. On load: stage `preview`, `version` 2, 14 messages shown, the version 2 spec playing in the monitor.
 
 **A request from another website.** A page on `https://example.com` sends `PUT http://localhost:5173/api/state`. The browser includes `Origin: https://example.com`. The server returns 403 and the saved document is unchanged.
 
@@ -268,6 +274,7 @@ None that block the build.
 | 2026-12-07 | Minimum Node is 22 (was 18) | Node 18 and 20 are end-of-life; 22 is the oldest supported LTS. The Agent SDK itself needs ≥18.14. | BR-SHELL-1, README |
 | 2026-12-07 | No test dependencies; tests use `node:test`; browser-only criteria are manual | User chose zero extra dependencies over adding a browser-automation library | BR-SHELL-5; "manual" tier in all specs |
 | 2026-12-07 | Front-end logic may be split into separate static browser modules (was a single HTML file) | Lets `node:test` unit-test the renderer and parsing logic without a build step | BR-SHELL-6 |
+| 2026-12-07 | State fields named `messages` (`{role, text}`) and `version` (were `msgs` (`{r, t}`) and `ver` in `Docs/SPEC.md` §5.2) | They become persisted names in the saved file, and no code exists yet, so renaming is free now; the short forms were opaque | §3.3, SPEC-003…005 |
 | 2026-12-07 | Refuse `/api/` requests from foreign `Host` or `Origin` | Binding to 127.0.0.1 doesn't stop other sites in the same browser (or DNS rebinding) from spending credits, overwriting the project or opening folders | BR-SHELL-4, AC-6 |
 
 ## 16. Changelog

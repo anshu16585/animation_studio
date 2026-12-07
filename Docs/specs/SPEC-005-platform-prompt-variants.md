@@ -46,7 +46,7 @@ The app's preview is 2D vector motion graphics. When the user wants realistic fo
 |---|---|---|
 | BR-VARIANTS-1 | Each variant MUST keep the approved prompt's story, timing, style and palette, and be written in that tool's own best-practice prompt style. | `Docs/SPEC.md` §7.6 |
 | BR-VARIANTS-2 | Variants MUST describe the current prompt. Any change to the prompt clears them. | [DIRECTIONAL] `Docs/SPEC.md` is silent; without this, a save could pair a video with prompts for a different version |
-| BR-VARIANTS-3 | Generating variants MUST NOT change the prompt, the spec or `ver`. | `Docs/SPEC.md` §7.6 (input only) |
+| BR-VARIANTS-3 | Generating variants MUST NOT change the prompt, the spec or `version`. | `Docs/SPEC.md` §7.6 (input only) |
 | BR-VARIANTS-4 | When generating variants, the director uses `ai-video`, then `veo-3`, `kling` and `runway`, if those skills are installed (SPEC-003 §3.2). Without them the task still completes. | `Docs/SPEC.md` §6.1, §6.2 |
 
 ## 5. Contracts
@@ -84,9 +84,10 @@ Tiers as in SPEC-001 §10.
 | AC-1 | **Make Veo / Kling / Runway prompts** shows three labelled prompts, each with a working **Copy** button. | manual |
 | AC-2 | A `variants` answer missing one of the three, or with an empty one, produces the format error and leaves existing variants unchanged. | unit |
 | AC-3 | Applying `revise`, `edit-prompt`, `write-prompt` or a hand edit clears `variants`. | unit |
-| AC-4 | Generating variants leaves the prompt, spec and `ver` unchanged. | unit |
+| AC-4 | Generating variants leaves the prompt, spec and `version` unchanged. | unit |
 | AC-5 | The saved variants file has the three sections in order Veo, Kling, Runway, each headed by the tool name. | unit |
 | AC-6 | Each variant keeps the approved story, scene timings and palette hex values. Checked on one sample project. | manual |
+| AC-7 | With no third-party skills installed, `variants` still completes (BR-VARIANTS-4; same run as SPEC-003 AC-16). | manual |
 
 ## 12. References
 
@@ -98,9 +99,9 @@ Tiers as in SPEC-001 §10.
 ## 13. Examples
 
 **Generating, then a correction.**
-- At `ver` 2 the user presses **Make Veo / Kling / Runway prompts**.
+- At `version` 2 the user presses **Make Veo / Kling / Runway prompts**.
 - The `variants` task returns three prompts; the section opens with Veo, Kling and Runway, each with a Copy button.
-- The user then sends "make the sun more orange". `revise` succeeds, `ver` → 3, and `variants` is cleared, so the section disappears.
+- The user then sends "make the sun more orange". `revise` succeeds, `version` → 3, and `variants` is cleared, so the section disappears.
 - A save now writes no variants file (SPEC-004 §3.2).
 
 **Saved file:**
