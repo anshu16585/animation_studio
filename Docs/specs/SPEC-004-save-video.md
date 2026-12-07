@@ -27,7 +27,7 @@ Once the user approves a preview, they want a normal video file they can post or
 - uploading anywhere outside the user's machine
 
 **Depends on:**
-- SPEC-001: server, project state, chat lock, origin rule
+- SPEC-001: server, project state and revisions, project lock, origin rule
 - SPEC-002: frame computation, so the recording matches the preview
 - SPEC-003: stage 3 and the approved prompt and spec
 - SPEC-005 is optional: its variants file is written when variants exist
@@ -43,33 +43,36 @@ Once the user approves a preview, they want a normal video file they can post or
 
 | Step | What happens | Source |
 |---|---|---|
-| 1 | The user presses **Approve & save video**. Stage → `export`; the chat is locked; the monitor shows a progress bar. | `Docs/SPEC.md` §2 |
-| 2 | The project state is saved immediately, not after the usual 300 ms delay, so the server's copy matches what the user approved (BR-SAVE-3). | [DIRECTIONAL] |
+| 1 | The user presses **Approve & save video**. Stage → `export`; the project is locked (SPEC-001 §3.4.1) and the player controls are disabled; the monitor shows a progress bar. | `Docs/SPEC.md` §2 |
+| 2 | The project state is saved immediately, not after the usual 300 ms delay. The revision the server returns marks the approved project (BR-SAVE-3). Nothing is recorded until this save succeeds; if it fails, the save stops (§6). | [DIRECTIONAL] |
+| 2a | The page waits until the four animation fonts (SPEC-001 §3.4) have loaded, or 5 s have passed, so the recording draws text the same way the preview does (BR-SAVE-1). | [DIRECTIONAL] |
 | 3 | The animation plays once from t = 0 for exactly `duration` seconds in real time, while the frame is recorded at 30 fps and about 8 Mbps. The progress bar shows elapsed / duration. | `Docs/SPEC.md` §5.4 |
 | 4 | The browser records MP4 (H.264) if it can, otherwise WebM. Preference: MP4 with H.264, MP4, WebM with VP9, WebM. | `Docs/SPEC.md` §5.4 |
-| 5 | The recording is uploaded to the app with its container type. | `Docs/SPEC.md` §4.2 |
+| 5 | The recording is uploaded to the app with its container type and the revision from step 2. If the saved project's revision is no longer that one (another tab saved in between), the app refuses the save and writes nothing (BR-SAVE-3). | `Docs/SPEC.md` §4.2; revision check [DIRECTIONAL] |
 | 6 | The app creates the output folder (§3.2) and stores the upload in it. | `Docs/SPEC.md` §4.4 |
 | 7 | The app converts it to the final MP4 (§3.3). If that works, the raw recording is deleted; if not, the raw recording is kept as the video. | `Docs/SPEC.md` §4.4 |
-| 8 | The app writes the project files next to the video, from the saved project state (§3.2). | `Docs/SPEC.md` §4.4 |
-| 9 | The monitor shows "Saved to <folder>" with **Open folder** and **Keep editing**. If the video stayed WebM, the message says so. | `Docs/SPEC.md` §2, §5.4 |
+| 8 | The app writes the project files next to the video, from the saved project at that revision (§3.2). | `Docs/SPEC.md` §4.4 |
+| 9 | The monitor shows "Saved to <folder>" with **Open folder** and **Keep editing**. If the video wasn't converted, the message says it was saved as recorded (WebM or MP4). | `Docs/SPEC.md` §2, §5.4; wording [DIRECTIONAL] |
 
 **Post-conditions:**
 - One new folder in `output/` holding one video and the project files.
 - The project itself is unchanged: same prompt, spec and `version`.
 
 After saving:
-- **Keep editing** returns to stage `preview` and unlocks the chat.
+- **Keep editing** returns to stage `preview` and unlocks the project.
+- **Start over** during a save abandons the recording or upload. The server removes any partial folder (BR-SAVE-7).
 - **Open folder** opens the new folder in Explorer or Finder.
 
 ### 3.2 Output folder
 
-Location: `output/<title-slug>_<YYYY-MM-DD_HHMMSS>/` inside the app folder, using local time (`Docs/SPEC.md` §4.4).
+Location: `output/<title-slug>_<YYYY-MM-DD_HHMMSS>/` inside the app folder, using local time (`Docs/SPEC.md` §4.4). If that folder already exists, `-2`, `-3`, … is added after the timestamp, as in `sunset-sail_2026-12-07_140509-2` [DIRECTIONAL].
 
 **Title slug** [DIRECTIONAL]:
 - the brief's title, lower-cased
 - every run of characters other than a–z and 0–9 becomes `-`
-- leading and trailing `-` are removed
 - cut to 60 characters
+- leading and trailing `-` removed (after cutting, so the slug never ends in `-`)
+- accented letters aren't transliterated: "Café Noir" → `caf-noir` [DIRECTIONAL]
 - `animation` if the result is empty
 
 **Contents:**
@@ -90,11 +93,11 @@ The video must play in QuickTime, Windows' built-in player, and browsers, and st
 - metadata at the front of the file
 - the frame size of SPEC-002 §3.1
 
-The recording is captured at 30 fps. The final file keeps the recording's frame timing: no frames are added or dropped to force a constant rate [DIRECTIONAL: an MP4 recording is repackaged without re-encoding (`Docs/SPEC.md` §4.4), so a constant-rate guarantee isn't possible on that path].
+The recording is captured at 30 fps. The final file keeps the recording's frame timing: no frames are added or dropped to force a constant rate [DIRECTIONAL].
 
 How the recording is converted (`Docs/SPEC.md` §4.4):
-- **WebM:** re-encoded at high quality (visually lossless).
-- **MP4:** repackaged without re-encoding.
+- **MP4 that is already H.264 with 4:2:0 colour:** repackaged without re-encoding.
+- **Anything else, including WebM and MP4 in another codec:** re-encoded to the requirements above at high quality (visually lossless). [The codec check is DIRECTIONAL: some browsers record MP4 in codecs that QuickTime or Windows can't play.]
 
 The converter is the bundled one. If that's missing, the one installed on the system is used. If neither exists, the raw recording is kept and `converted` is false (`Docs/SPEC.md` §3).
 
@@ -104,7 +107,7 @@ The converter is the bundled one. If that's missing, the one installed on the sy
 |---|---|---|
 | BR-SAVE-1 | The saved video MUST be the same animation as the approved preview: same frames, same duration. | `Docs/SPEC.md` §2; SPEC-002 BR-PLAYER-5 |
 | BR-SAVE-2 | The saved video's duration MUST be within ±0.25 s of the spec's `duration`. | `Docs/SPEC.md` §11 AC 8 ("exactly the duration"); tolerance [DIRECTIONAL] |
-| BR-SAVE-3 | The prompt, brief, spec and variants files MUST match the project as it was when the user pressed **Approve & save video**. | [DIRECTIONAL] follows from BR-SAVE-1 |
+| BR-SAVE-3 | The prompt, brief, spec and variants files MUST match the project as it was when the user pressed **Approve & save video**. If the saved project changed since then, nothing is written. | [DIRECTIONAL] follows from BR-SAVE-1 |
 | BR-SAVE-4 | Every save MUST create a new folder. An existing save is never overwritten. | [DIRECTIONAL] |
 | BR-SAVE-5 | The app MUST open only folders inside `output/`. Any other path is refused. | `Docs/SPEC.md` §4.2, §10 |
 | BR-SAVE-6 | Uploads MUST be written to disk as they arrive, with no size cap. | `Docs/SPEC.md` §4.2 |
@@ -116,7 +119,7 @@ The converter is the bundled one. If that's missing, the one installed on the sy
 
 | | |
 |---|---|
-| **Inputs** | Query `ext`: `webm` or `mp4`, required. Body: the raw recording bytes. |
+| **Inputs** | Query `ext`: `webm` or `mp4`, required. Query `revision`: the revision returned by the save in step 2, required. Body: the raw recording bytes. |
 | **Returns** | `{"dir": "<absolute folder path>", "video": "<absolute video file path>", "converted": bool}` |
 | **Repeat call** | Not idempotent. Each call creates a new folder (BR-SAVE-4). The UI locks during a save, so a repeat only comes from a deliberate second save. |
 
@@ -126,6 +129,8 @@ The converter is the bundled one. If that's missing, the one installed on the sy
 | `ext` missing or not `webm`/`mp4` | 400 | No |
 | Empty body | 400 | No |
 | No saved project, or it has no animation spec | 409, "Nothing to save yet — render a preview first." | No |
+| `revision` missing or not an integer | 400 | No |
+| Saved project's revision isn't `revision` (changed in another tab) | 409, "The project changed in another tab — save again."; nothing written | Yes, by saving again |
 | Upload interrupted | Folder removed (BR-SAVE-7); no response reaches the page | Yes |
 | Disk full or write error | 500, "Couldn't save the video: <reason>"; folder removed | Yes, after freeing space |
 | Conversion fails | Not an error: 200 with `converted: false`, raw recording kept | — |
@@ -151,10 +156,13 @@ The converter is the bundled one. If that's missing, the one installed on the sy
 |---|---|---|
 | Browser can't record the canvas | System line "This browser can't record video. Try current Chrome, Edge or Safari."; stays in `preview` [DIRECTIONAL] | Switch browser |
 | Tab hidden or minimised during recording | Recording is cancelled. System line "Recording stopped because the tab was hidden — keep it visible while saving."; back to `preview` [DIRECTIONAL] | Save again |
-| Upload or server error | System line with the error message; back to `preview`; chat unlocked | Save again |
+| Upload or server error | System line with the error message; back to `preview`; project unlocked | Save again |
+| Immediate save (step 2) fails | Nothing recorded; system line "Couldn't save the project, so the video wasn't recorded."; back to `preview` [DIRECTIONAL] | Save again |
+| Another tab saves the project during a save | Refused with 409; nothing written (BR-SAVE-3) | Save again |
+| Fonts not loaded within 5 s | Recording starts with the fallback font the preview is also using (SPEC-002 BR-PLAYER-6) | — |
 | No converter available | Saved as WebM or MP4 as recorded; the message notes it wasn't converted | Install a converter, or use the file as is |
 | Page reloaded during export | Reopens at `preview` (SPEC-001 §3.3); the server removes the partial folder when the upload breaks (BR-SAVE-7) | Save again |
-| Two saves in the same second | The second folder gets a `-2` suffix (`-3`, …) [DIRECTIONAL] | — |
+| Two saves in the same second | The second folder gets `-2` after the timestamp (`-3`, …) (§3.2) | — |
 | Two tabs saving at once | Each gets its own folder (BR-SAVE-4) | — |
 | Title empty or all symbols | Slug `animation` (§3.2) | — |
 | Volume | Largest video: 30 s × 8 Mbps ≈ 30 MB raw, written to disk as it arrives (BR-SAVE-6). One folder per save; `output/` is never listed or paginated by the app. | — |
@@ -198,11 +206,15 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 | AC-7 | An interrupted upload leaves no folder in `output/`. | integration |
 | AC-8 | Two saves in the same second create two folders (the second with `-2`). | integration |
 | AC-9 | `/api/open` with a path outside `output/`, including `output/../`, returns 403. A missing folder returns 404. No `dir` opens `output/`. | integration |
-| AC-10 | Slug rules: "Sunset Sail!" → `sunset-sail`; "★★★" → `animation`; a 100-character title is cut to 60. | unit |
+| AC-10 | Slug rules: "Sunset Sail!" → `sunset-sail`; "★★★" → `animation`; a 100-character title is cut to 60; 59 letters followed by " end" gives the 59 letters with no trailing `-`; "Café Noir" → `caf-noir`. | unit |
 | AC-11 | Hiding the tab during recording cancels it, shows the message and returns to `preview`. | manual |
 | AC-12 | After saving, **Keep editing** returns to `preview` with the same prompt, spec and `version`. | manual |
 | AC-13 | Frames of the saved video at the start, middle and end match the preview paused at those times. | manual |
-| AC-14 | A 100 MB upload is accepted and written in full, and the server's memory use stays flat. | integration |
+| AC-14 | A 100 MB upload is accepted and written in full, and the server's memory grows by less than 20 MB while receiving it. | integration |
+| AC-15 | An MP4 fixture in a codec other than H.264 is re-encoded to H.264 4:2:0, not copied. | integration |
+| AC-16 | An upload whose `revision` doesn't match the saved project returns 409 and writes nothing. | integration |
+| AC-17 | If the immediate save fails, nothing is recorded and the page returns to `preview` with the message. | manual |
+| AC-18 | During recording the project is locked and the player controls are disabled. Start over abandons the save and leaves no folder. | manual |
 
 ## 12. References
 
@@ -232,6 +244,10 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 | 2026-12-07 | Duration tolerance ±0.25 s | "Exactly the duration" (`Docs/SPEC.md` §11) needs a testable number; real-time recording has frame-level jitter | BR-SAVE-2, AC-1 |
 | 2026-12-07 | State saved immediately before recording; files reflect the moment of approval | The usual 300 ms save delay could otherwise write files from a stale copy | BR-SAVE-3, step 2 |
 | 2026-12-07 | 30 fps is the capture rate; the final file keeps the recording's frame timing | MP4 recordings are repackaged without re-encoding (`Docs/SPEC.md` §4.4), which can't change frame timing | §3.3 |
+| 2026-12-07 | Approval is pinned by the save revision; an upload for a changed project is refused | Spec review: another tab, or a failed immediate save, could make the written files differ from what was approved | BR-SAVE-3, step 5, AC-16 |
+| 2026-12-07 | Wait for fonts (up to 5 s) before recording | Spec review: canvas text doesn't wait for web fonts, so the start of a recording could use the fallback font | step 2a |
+| 2026-12-07 | Copy an MP4 recording without re-encoding only if it's already H.264 4:2:0 | Spec review: some browsers' plain MP4 recordings use other codecs, which would break the playback promise | §3.3, AC-15 |
+| 2026-12-07 | Slug: cut before stripping dashes; accents not transliterated; collision suffix after the timestamp | Spec review: a cut could leave a trailing dash; suffix placement and accents were undefined | §3.2, AC-10 |
 | 2026-12-07 | Hidden tab cancels the recording | Browsers slow down hidden tabs, which would produce a jerky or wrong-length video | §6 |
 
 ## 16. Changelog
@@ -239,3 +255,4 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 | Date | Change |
 |---|---|
 | 2026-12-07 | Initial version |
+| 2026-12-07 | Revised after spec review: revision check, immediate-save failure, font wait, codec-aware copy, slug order, project lock, measurable memory ceiling |

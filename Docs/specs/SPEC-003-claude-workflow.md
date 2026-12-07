@@ -23,6 +23,7 @@ This spec covers how the app runs Claude with the app's own skills, the five tas
 - running a Claude task and streaming its progress to the page
 - which skills and capabilities the app's Claude has
 - the `animation-director` skill's content
+- bundling the eight third-party skills, with their licence
 - the tasks `brief`, `write-prompt`, `edit-prompt`, `spec` and `revise`
 - the stage 1–3 panels and transitions
 - the preview version number
@@ -33,7 +34,6 @@ This spec covers how the app runs Claude with the app's own skills, the five tas
 - the `variants` task and its panel (SPEC-005; it uses this spec's task runner)
 - stage 4, saving (SPEC-004)
 - the animation format and player (SPEC-002)
-- shipping the eight third-party skills. They're optional and the user may add them later (Decision Log).
 - keeping a history of past prompt or preview versions: only the current one is kept [DIRECTIONAL]
 
 **Depends on:** SPEC-001 (server, config, project state, layout), SPEC-002 (format given to Claude; player).
@@ -42,9 +42,11 @@ This spec covers how the app runs Claude with the app's own skills, the five tas
 
 ### 3.1 Running a task
 
-The page asks the server to run a named task with its inputs. The server runs Claude with:
-- the app's skills only (BR-FLOW-1)
-- read-only capability (BR-FLOW-2)
+The page asks the server to run a named task with its inputs. If the Claude integration isn't installed or no API key is set, the server refuses before starting anything (§5). Otherwise it runs Claude with:
+- the app's skills only, isolated from the user's own Claude setup (BR-FLOW-1)
+- read-only capability, limited to the app's skill folder (BR-FLOW-2)
+- only the app's API key as credential (SPEC-001 BR-SHELL-12)
+- telemetry, error reporting and non-essential traffic off (SPEC-001 BR-SHELL-7)
 - at most 16 model turns (`Docs/SPEC.md` §4.3)
 - the model from `CLAUDE_MODEL` (SPEC-001 §9)
 
@@ -57,7 +59,7 @@ The server streams events back to the page as they happen:
 | `error` | Anything else (§6) | Removes the thinking bubble, adds the friendly message as a system line |
 
 While a task runs:
-- The chat is locked (SPEC-001 §3.4).
+- The project is locked (SPEC-001 §3.4.1). If the user confirms Start over, the task is stopped and its result discarded (SPEC-001 BR-SHELL-14).
 - A thinking bubble is shown.
 - The server sends a keep-alive every 15 s so the connection isn't dropped (`Docs/SPEC.md` §4.3).
 
@@ -86,9 +88,14 @@ While a task runs:
 - **Task contracts.** The task contracts of §5 and SPEC-005 §5.
 - **Format reference.** The animation spec format and craft guidance of SPEC-002 §3.2–§3.5 and §3.7 (BR-PLAYER-4).
 
-When a recommended third-party skill isn't installed, the director skips it and the task still completes (`Docs/SPEC.md` §6.2).
+**Bundled third-party skills.** The app ships these eight skills from the "Social Media Skills" plugin (v1.0.1, by Frank Heijdenrijk, MIT-licensed): `scripting-and-storyboarding`, `storytelling-and-narrative`, `idea-generation-and-ideation`, `short-form-video-script`, `ai-video`, `veo-3`, `kling`, `runway` (`Docs/SPEC.md` §6.2):
+- Each is copied with its `SKILL.md` and `references/`, without `evals/`.
+- The plugin's MIT licence text ships with them.
+- They may mention other skills from their plugin that aren't bundled. Those aren't available, and the director carries on without them.
 
-**Where the app's skills live.** The app's skills live in a folder of their own inside the app, separate from the developer's project skills. The README names it, so users know where to drop optional skills (SPEC-001 §3.6). [DIRECTIONAL: the folder is chosen in the plan, together with the way BR-FLOW-1 is enforced.]
+If a recommended skill has been removed, the director skips it and the task still completes (`Docs/SPEC.md` §6.2).
+
+**Where the app's skills live.** The app's skills live in a folder of their own inside the app, separate from the developer's project skills. The README names it, so users know where to drop optional skills (SPEC-001 §3.7). [DIRECTIONAL: the folder is chosen in the plan, together with the way BR-FLOW-1 is enforced.]
 
 ### 3.3 Stages 1–3
 
@@ -100,14 +107,14 @@ When a recommended third-party skill isn't installed, the director skips it and 
 | | Edits the prompt text by hand | — | The edited text becomes the prompt and is saved (SPEC-001 §3.3) |
 | | Presses **Approve & render preview** | `spec` with the prompt and brief | Spec stored; `version` + 1; stage → `preview`; playback restarts at 0 (SPEC-002 §3.6) |
 | | Presses **Back to brief** | — | Stage → `brief`. The prompt is kept until the next `write-prompt` replaces it [DIRECTIONAL]. |
-| | Presses **Copy** | — | Copies the prompt (SPEC-001 §3.5) |
+| | Presses **Copy** | — | Copies the prompt (SPEC-001 §3.6) |
 | **3 Preview & correct** (`preview`) | Sends a chat message | `revise` with the prompt, spec and the message as `request` | `reply` added to chat; prompt and spec both replaced; `version` + 1; playback restarts at 0 |
 | | Presses **Edit prompt** | — | Stage → `prompt`. Approving again generates a new spec and `version` + 1 [DIRECTIONAL] |
 | | Presses **Copy prompt** | — | Copies the prompt |
 | | Presses **Approve & save video** | — | SPEC-004 |
 | | Presses **Make Veo / Kling / Runway prompts** | — | SPEC-005 |
 
-The monitor's status tag reads "Preview v<ver>" in stage 3 (`Docs/SPEC.md` §2).
+The monitor's status tag reads "Preview v<version>" in stage 3 (`Docs/SPEC.md` §2). In stages 1–2, if the project already has a spec (after **Edit prompt** or **Back to brief**), the last preview keeps playing, tagged "Preview v<version> (previous)" [DIRECTIONAL].
 
 **User messages.** Each message the user sends is added to the chat as a user bubble before its task starts.
 
@@ -119,8 +126,8 @@ The monitor's status tag reads "Preview v<ver>" in stage 3 (`Docs/SPEC.md` §2).
 
 | # | Rule | Source |
 |---|---|---|
-| BR-FLOW-1 | The app's Claude MUST see only the app's own skills (`animation-director` plus any third-party skills installed for the app). It MUST NOT see the developer's project skills (the build pipeline), the user's personal skills, or any project or user instruction files. | User, 2026-12-07 (Decision Log); narrows `Docs/SPEC.md` §1 goal 3 and §4.3 |
-| BR-FLOW-2 | The app's Claude MUST be able only to read and use its skills. It MUST NOT create, edit or delete files, run commands, or reach the network on its own. | `Docs/SPEC.md` §4.3 ("read-only: Claude may not write files") |
+| BR-FLOW-1 | The app's Claude MUST see only the app's own skills (`animation-director`, the bundled third-party skills, and any added to the app's skill folder). It MUST NOT see the developer's project skills (the build pipeline), the user's personal skills, any project or user instruction files, or any of the user's own Claude setup (settings, plugins, connected tool servers, saved logins). | User, 2026-12-07 (Decision Log); narrows `Docs/SPEC.md` §1 goal 3 and §4.3 |
+| BR-FLOW-2 | The app's Claude MUST be able only to read and use its skills. Reading MUST be limited to the app's skill folder; a read anywhere else (including `.env`, `data/` and `output/`) is refused. It MUST NOT create, edit or delete files, run commands, or reach the network on its own. | `Docs/SPEC.md` §4.3 ("read-only: Claude may not write files"); read limit from spec review, 2026-12-07, because the integration's skill filter isn't a sandbox (Decision Log) |
 | BR-FLOW-3 | Nothing renders until the user approves the final prompt. Every correction after that updates the same prompt and animation spec. | `Docs/SPEC.md` §1 goal 1 |
 | BR-FLOW-4 | `revise` MUST change only what the correction mentions. Layer order, timings and every unmentioned element stay as they were. | `Docs/SPEC.md` §7.5, §11 AC 6 |
 | BR-FLOW-5 | `brief` MUST ask at most two questions per turn. It MUST always return the full brief, carrying over everything already decided. | `Docs/SPEC.md` §7.1 |
@@ -142,7 +149,7 @@ BR-FLOW-5's "at most two questions" and BR-FLOW-10's timing sum are instructions
 |---|---|
 | **Inputs** | `{"task": "brief" \| "write-prompt" \| "edit-prompt" \| "spec" \| "revise" \| "variants", "data": {…task inputs below}}` |
 | **Returns** | An event stream of `{"type": "status", "text"}`, then exactly one `{"type": "done", "data": {…}}` or `{"type": "error", "message"}`, then the stream ends |
-| **Repeat call** | Not idempotent. Each call is a new Claude run and costs credits. The UI prevents accidental repeats by locking the chat. |
+| **Repeat call** | Not idempotent. Each call is a new Claude run and costs credits. The UI prevents accidental repeats by locking the project (SPEC-001 §3.4.1). |
 
 Rejected before any Claude run, with SPEC-001's error shape:
 
@@ -151,6 +158,8 @@ Rejected before any Claude run, with SPEC-001's error shape:
 | Foreign `Host` or `Origin` (SPEC-001 BR-SHELL-4) | 403 | No |
 | Unknown `task`, or `data` missing a required input | 400 | No |
 | Another task is running (BR-FLOW-8) | 409, "Claude is already working on a request." | Yes, once it finishes |
+| Claude integration not installed | 503, the install message (§6) | After installing and restarting |
+| No API key (SPEC-001 BR-SHELL-12) | 503, the key message (§6). Refused even if a Claude login is saved on the machine. | After adding the key and restarting |
 
 Failures during the run are `error` events (§6).
 
@@ -169,12 +178,12 @@ An answer that fails "Valid when" is a format error (§6). "Valid when" checks o
 
 ## 6. Failure and edge behavior
 
-The friendly messages, shown as system lines in the chat (`Docs/SPEC.md` §4.5). This spec owns the wording; SPEC-001 §3.2 reuses the first two as setup messages.
+The friendly messages (`Docs/SPEC.md` §4.5). This spec owns the wording. The first two arrive as a 503 before any run (§5); SPEC-001 §3.2 also shows them as notices when the page loads. The rest arrive as `error` events. All are shown as system lines in the chat.
 
 | Condition | Message | Recovery |
 |---|---|---|
 | Claude integration not installed | Run `npm install` in the app folder, then restart. | Install, restart |
-| No API key, or the key is rejected | Put your `ANTHROPIC_API_KEY` in the `.env` file, then restart the app. | Fix `.env`, restart |
+| No API key, or Anthropic rejects the key | Put your `ANTHROPIC_API_KEY` in the `.env` file, then restart the app. | Fix `.env`, restart |
 | Answer isn't valid JSON, or fails "Valid when" (§5) | Claude answered in an unexpected format. Please try again. | Send again |
 | 16 turns used up without an answer | Claude ran out of steps on this request. Please try again, or simplify the request. [DIRECTIONAL] | Send again |
 | No answer within 300 s | Claude took too long to answer. Please try again. [DIRECTIONAL] | Send again |
@@ -186,6 +195,8 @@ Other edges:
 | Condition | Expected behavior | Recovery |
 |---|---|---|
 | Page disconnects mid-task | Server stops the task (BR-FLOW-9); nothing is applied | — |
+| Start over mid-task | Task stopped; a late result is discarded (SPEC-001 BR-SHELL-14) | — |
+| A bundled skill mentions a plugin skill that isn't bundled | That skill is unavailable; the director carries on | — |
 | Second task request (other tab) | 409 (BR-FLOW-8); that tab shows the message as a system line | Wait |
 | `brief` returns timings that don't sum to `duration_s` | Accepted. `write-prompt` is responsible for the timing sum (BR-FLOW-10). | — |
 | `spec` answer has odd values (bad aspect, out-of-range numbers) | Accepted; the player clamps or ignores them (SPEC-002 BR-PLAYER-3) | Correct in chat |
@@ -204,14 +215,13 @@ Single local user (SPEC-001 §7).
 
 ## 8. Non-functional
 
-- Status events reach the page within 1 s of Claude starting a skill [DIRECTIONAL].
 - Keep-alive every 15 s (`Docs/SPEC.md` §4.3).
 - 300 s wall-clock limit and 16 turns per task (§6, `Docs/SPEC.md` §4.3).
-- `spec` and `revise` are the largest and costliest calls, because they carry the full animation spec. The README says so (SPEC-001 §3.6).
+- `spec` and `revise` are the largest and costliest calls, because they carry the full animation spec. The README says so (SPEC-001 §3.7).
 
 ## 9. Configuration and observability
 
-**Config used:** `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`. Both are defined in SPEC-001 §9. This spec adds no new config.
+**Config used:** `ANTHROPIC_API_KEY` and `CLAUDE_MODEL`, plus the test-only `STUDIO_TASK_TIMEOUT_S` and `STUDIO_FAKE_CLAUDE`, all defined in SPEC-001 §9. This spec adds no new config.
 
 **Log events worth keeping** (terminal):
 
@@ -225,17 +235,19 @@ No transcript, prompt, brief or spec text is ever logged.
 
 ## 10. Acceptance criteria
 
-Tiers as in SPEC-001 §10. Integration tests replace the real Claude run with a scripted stand-in, so they cost no credits and give repeatable answers.
+Tiers as in SPEC-001 §10. Most integration tests replace the real Claude run with the scripted stand-in (`STUDIO_FAKE_CLAUDE`), so they cost no credits and give repeatable answers. AC-3 starts the real integration with a dummy key instead. The integration reports its tools, connected tool servers and credential source before it checks the key, so the test spends no credits (checked 2026-12-07).
 
 | # | Criterion | Tier |
 |---|---|---|
 | AC-1 | A typed rough idea gets a Claude reply with at most 2 questions, the brief card fills in, and the status line shows "Using skill: animation-director". | manual |
-| AC-2 | The skills offered to the app's Claude are exactly the app's own skills. No `build*` skill, personal skill, or project/user instruction file is loaded. The app's skills aren't in the developer's project-skill folder (BR-FLOW-12). | integration |
-| AC-3 | The capabilities offered to the app's Claude allow only reading and using skills. Writing, editing, running commands and network access aren't available. | integration |
+| AC-2 | The settings the app passes for a run enable exactly the app's own skills, load no user or project settings, and point at a configuration folder owned by the app, not the user's. The app's skills aren't in the developer's project-skill folder (BR-FLOW-12). | integration |
+| AC-2b | With a sentinel instruction in both the project's and the user's instruction files, and a personal skill installed, the app's Claude neither follows the sentinel nor names the personal skill or any `build*` skill when asked which skills it has. | manual |
+| AC-3 | Started for real with a dummy key, the integration's start-up report lists only the read and skill tools, no connected tool servers, and `ANTHROPIC_API_KEY` as the credential source. | integration |
+| AC-3b | The read check allows files inside the app's skill folder and refuses `.env`, `data/`, `output/`, paths escaping with `..`, and links that point outside. | unit |
 | AC-4 | Answer extraction: text around a single JSON object is ignored. Answers with no object, or a missing or wrongly typed field, produce the format-error message. A 120-word `reply` is accepted. | unit |
 | AC-5 | A run produces `status` events for each skill used, then exactly one `done` or `error`, and the stream ends. | integration |
 | AC-6 | Unknown task or missing input returns 400. A second request while one runs returns 409. A foreign origin returns 403. | integration |
-| AC-7 | The integration missing, the key rejected, turns exhausted and the 300 s timeout each produce their §6 message. | integration |
+| AC-7 | The integration missing and no API key each return 503 with their §6 message before any run, even with a Claude login saved on the machine. A rejected key, exhausted turns and the timeout (shortened with `STUDIO_TASK_TIMEOUT_S`) each produce their §6 `error` event. | integration |
 | AC-8 | Closing the page mid-task stops the run on the server. | integration |
 | AC-9 | **Write the final prompt** produces one prompt whose scene timings add up to the duration. Chat requests in stage 2 update it. Manual edits in the text box persist after a reload. | manual |
 | AC-10 | **Approve & render preview** plays a preview matching the prompt's aspect and duration, tagged "Preview v1". | manual |
@@ -245,16 +257,22 @@ Tiers as in SPEC-001 §10. Integration tests replace the real Claude run with a 
 | AC-14 | Claude text containing `<script>` or `<img onerror>` shows as literal text. | manual |
 | AC-15 | The server logs never contain the transcript, prompt, brief or spec text. | integration |
 | AC-16 | With no third-party skills installed, every task completes, including `variants` (SPEC-005). | manual |
-| AC-17 | The director's format reference names every field and every rule of SPEC-002 §3.2–§3.5 and §3.7, with the same ranges and defaults. | unit |
+| AC-17 | Every field name, enum value, numeric range and default in SPEC-002 §3.2–§3.5 appears in the director's format reference. | unit |
+| AC-18 | The eight bundled skills are present, each with its `SKILL.md` and no `evals/`, and the MIT licence text ships beside them. | unit |
+| AC-19 | After **Edit prompt** or **Back to brief**, the last preview keeps playing, tagged "Preview v<version> (previous)". | manual |
 
 ## 11. Open questions
 
-None that block the build.
+| # | Question | Who can answer | What unblocks it | Blocks build? |
+|---|---|---|---|---|
+| Q-1 | On this machine, the integration loads some machine-level plugins and its own built-in skills even with user and project settings off (seen in its start-up report, 2026-12-07). The skill filter hides unlisted skills from the model but isn't a sandbox. Do those plugins add instructions or hooks to the app's runs? | Plan stage (`build-3-plan`), by testing | A check that the app's runs carry no plugin other than the app's own; AC-2b catches a leak | No; resolved in the plan |
 
 ## 12. References
 
 - `Docs/SPEC.md` §4.3, §4.5, §6, §7: source design
-- SPEC-001: server, config table, project state, chat lock, Copy behavior, origin rule
+- SPEC-001: server, config table, project state, project lock, notices, Copy behavior, origin rule, credential rule
+- Claude Agent SDK 0.3.337 option reference (its `sdk.d.ts`), checked 2026-12-07: settings sources, skill filter, plugins, environment, start-up report
+- "Social Media Skills" plugin v1.0.1 and its `LICENSE` (MIT, Frank Heijdenrijk), installed on this machine
 - SPEC-002: animation spec format and craft guidance (the director's format reference); player restart
 - SPEC-004: Approve & save video
 - SPEC-005: the `variants` task, run through this spec's task runner
@@ -282,10 +300,13 @@ None that block the build.
 
 | Date | Decision | Rationale | Impact |
 |---|---|---|---|
-| 2026-12-07 | The app's Claude sees only the app's own skills, with no personal skills and no developer skills or instruction files (was all project + user skills) | The app's skill folder is shared with the build-pipeline dev skills; loading those and personal skills would make answers unpredictable and cost more tokens | BR-FLOW-1, AC-2 |
-| 2026-12-07 | The app's skills get their own folder, apart from developer tooling | Follows from the app-only-skills decision; a shared folder would also leak `animation-director` into developer sessions | BR-FLOW-12, SPEC-001 §3.6 |
+| 2026-12-07 | The app's Claude sees only the app's own skills, with no personal skills and no developer skills or instruction files (was all project + user skills) | The source design put the app's skills in the same folder as the build-pipeline dev skills; loading those and personal skills would make answers unpredictable and cost more tokens | BR-FLOW-1, AC-2 |
+| 2026-12-07 | The app's Claude is isolated from the user's whole Claude setup (settings, plugins, tool servers, saved logins), and reads only inside the app's skill folder | Checking the SDK showed that the skill filter "is a context filter, not a sandbox" and that a saved login is used when no key is set | BR-FLOW-1, BR-FLOW-2, AC-2b, AC-3, AC-3b |
+| 2026-12-07 | Missing integration or key is refused with 503 before any run | Spec review: the delivery wasn't defined, and starting a run without a key would fall back to a saved login | §5, AC-7 |
+| 2026-12-07 | In stages 1–2 the last preview keeps playing, tagged "(previous)" | Spec review: the monitor's content there was undefined | §3.3, AC-19 |
+| 2026-12-07 | The app's skills get their own folder, apart from developer tooling | Follows from the app-only-skills decision; a shared folder would also leak `animation-director` into developer sessions | BR-FLOW-12, SPEC-001 §3.7 |
 | 2026-12-07 | Answer validation is structural only (presence and type) | Length limits are guidance; failing a usable answer costs a paid retry | §5, AC-4 |
-| 2026-12-07 | The eight third-party skills aren't part of the v1 build; they stay optional | Not available on this machine; `Docs/SPEC.md` §6.2 already makes them optional | §2 out of scope, BR-FLOW-11, AC-16 |
+| 2026-12-07 | The eight third-party skills are bundled in v1, from the Social Media Skills plugin (MIT) (was: left out of v1 as optional) | User decision, once the plugin was installed on this machine; the app still works without them (`Docs/SPEC.md` §6.2) | §2, §3.2, AC-18; BR-FLOW-11 and AC-16 unchanged |
 | 2026-12-07 | `variants` moved to its own spec (SPEC-005) | Keeps this spec under the 13-point split line; variants are a self-contained add-on | §2, §5 |
 | 2026-12-07 | Failed tasks leave the project unchanged; one task at a time; disconnect stops the run | `Docs/SPEC.md` doesn't cover failure, concurrency or cancellation | BR-FLOW-7, -8, -9 |
 
@@ -294,3 +315,4 @@ None that block the build.
 | Date | Change |
 |---|---|
 | 2026-12-07 | Initial version |
+| 2026-12-07 | Revised after spec review: isolation and read limit, pre-run 503s, project lock, bundled skills, "(previous)" tag, tests that observe the real integration; dropped the untested 1 s status target |

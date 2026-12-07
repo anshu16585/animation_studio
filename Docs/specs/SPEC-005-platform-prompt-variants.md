@@ -31,12 +31,12 @@ The app's preview is 2D vector motion graphics. When the user wants realistic fo
 | Step | What happens |
 |---|---|
 | Pre-condition | Stage `preview` with an approved prompt |
-| 1 | The user presses **Make Veo / Kling / Runway prompts**. The `variants` task runs through SPEC-003's task runner with the prompt and brief. The chat is locked while it runs. |
-| 2 | On `done`, the three prompts are stored in the project as `variants` and shown in a collapsible section under the stage panel, opened. Each has its tool's name and a **Copy** button (SPEC-001 §3.5). |
+| 1 | The user presses **Make Veo / Kling / Runway prompts**. The `variants` task runs through SPEC-003's task runner with the prompt and brief. The project is locked while it runs (SPEC-001 §3.4.1), so the prompt can't change underneath it. |
+| 2 | On `done`, the three prompts are stored in the project as `variants` and shown in a collapsible section under the stage panel, opened. Each has its tool's name and a **Copy** button (SPEC-001 §3.6). |
 | 3 | Pressing the button again regenerates all three, replacing them. |
 | Post-condition | `variants` holds three non-empty prompts for the current prompt |
 
-**Clearing.** Any change to the prompt sets `variants` to null and removes the section. That includes `edit-prompt`, a hand edit, `revise`, and `write-prompt` (BR-VARIANTS-2).
+**Clearing.** Any change to the prompt text sets `variants` to null and removes the section. That includes `edit-prompt`, a hand edit, `revise` and `write-prompt` (BR-VARIANTS-2). One of those that returns exactly the same text leaves the variants in place [DIRECTIONAL].
 
 **Saved file format** (`prompts-for-veo-kling-runway.txt`, written by SPEC-004) [DIRECTIONAL]: three sections in the order Veo, Kling, Runway. Each starts with a line holding just the tool name, followed by the prompt and one blank line.
 
@@ -45,7 +45,7 @@ The app's preview is 2D vector motion graphics. When the user wants realistic fo
 | # | Rule | Source |
 |---|---|---|
 | BR-VARIANTS-1 | Each variant MUST keep the approved prompt's story, timing, style and palette, and be written in that tool's own best-practice prompt style. | `Docs/SPEC.md` §7.6 |
-| BR-VARIANTS-2 | Variants MUST describe the current prompt. Any change to the prompt clears them. | [DIRECTIONAL] `Docs/SPEC.md` is silent; without this, a save could pair a video with prompts for a different version |
+| BR-VARIANTS-2 | Variants MUST describe the current prompt. Any change to the prompt text clears them. | [DIRECTIONAL] `Docs/SPEC.md` is silent; without this, a save could pair a video with prompts for a different version |
 | BR-VARIANTS-3 | Generating variants MUST NOT change the prompt, the spec or `version`. | `Docs/SPEC.md` §7.6 (input only) |
 | BR-VARIANTS-4 | When generating variants, the director uses `ai-video`, then `veo-3`, `kling` and `runway`, if those skills are installed (SPEC-003 §3.2). Without them the task still completes. | `Docs/SPEC.md` §6.1, §6.2 |
 
@@ -67,7 +67,7 @@ The task runs on SPEC-003's `POST /api/claude` with `task: "variants"`. The endp
 |---|---|---|
 | Task fails | SPEC-003 §6 message; existing variants kept, unchanged (SPEC-003 BR-FLOW-7) | Press again |
 | Prompt changed after generating | Variants cleared (BR-VARIANTS-2) | Press again |
-| Copy refused by browser | SPEC-001 §3.5 message | Select and copy by hand |
+| Copy refused by browser | SPEC-001 §3.6 message | Select and copy by hand |
 | Third-party skills missing | Task still completes (BR-VARIANTS-4) | — |
 | Volume, concurrency, cross-user | Three strings per project; one task at a time (SPEC-003 BR-FLOW-8); single user | — |
 
@@ -83,7 +83,8 @@ Tiers as in SPEC-001 §10.
 |---|---|---|
 | AC-1 | **Make Veo / Kling / Runway prompts** shows three labelled prompts, each with a working **Copy** button. | manual |
 | AC-2 | A `variants` answer missing one of the three, or with an empty one, produces the format error and leaves existing variants unchanged. | unit |
-| AC-3 | Applying `revise`, `edit-prompt`, `write-prompt` or a hand edit clears `variants`. | unit |
+| AC-3 | Applying `revise`, `edit-prompt`, `write-prompt` or a hand edit that changes the prompt text clears `variants`; one that returns identical text keeps them. | unit |
+| AC-8 | While `variants` runs, the prompt text box and **Edit prompt** are disabled, so the stored variants always match the prompt they were made from. | manual |
 | AC-4 | Generating variants leaves the prompt, spec and `version` unchanged. | unit |
 | AC-5 | The saved variants file has the three sections in order Veo, Kling, Runway, each headed by the tool name. | unit |
 | AC-6 | Each variant keeps the approved story, scene timings and palette hex values. Checked on one sample project. | manual |
@@ -129,3 +130,4 @@ Runway
 | Date | Change |
 |---|---|
 | 2026-12-07 | Initial version |
+| 2026-12-07 | Revised after spec review: relies on the project lock; clearing happens only on a real text change |

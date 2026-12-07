@@ -56,7 +56,7 @@ The frame is scaled down on screen to fit, never more than 62% of the window hei
 | `aspect` | `"16:9"` \| `"9:16"` \| `"1:1"` | Anything else → `16:9` |
 | `duration` | number, seconds | Clamped to 2–30. Missing → 6 [DIRECTIONAL] |
 | `bg` | `"#hex"` or `{"gradient": ["#hex", …], "angle": deg}` | Linear gradient; `angle` 180 = top → bottom. Missing or invalid → black [DIRECTIONAL] |
-| `camera` | `{"keys": [{"t", "x", "y", "scale"}], "ease"}` | Optional. Pans and zooms the whole frame: the point (`x`%, `y`%) is placed at the frame centre and the frame is magnified by `scale`. Default `x` 50, `y` 50, `scale` 1, which leaves the frame unchanged [DIRECTIONAL: `Docs/SPEC.md` only says "pans/zooms the whole frame around (x%, y%)"] |
+| `camera` | `{"keys": [{"t", "x", "y", "scale"}], "ease"}` | Optional. Pans and zooms the whole frame: the point (`x`%, `y`%) is placed at the frame centre and the frame is magnified by `scale`. `ease` defaults to `inOut`. Default `x` 50, `y` 50, `scale` 1, which leaves the frame unchanged [DIRECTIONAL: `Docs/SPEC.md` only says "pans/zooms the whole frame around (x%, y%)"] |
 | `layers` | array | Drawn in order; later layers are on top |
 
 **Layer fields** (`Docs/SPEC.md` §8.2):
@@ -66,18 +66,18 @@ The frame is scaled down on screen to fit, never more than 62% of the window hei
 | `type` | `rect` `circle` `ellipse` `star` `polygon` `path` `line` `text` `particles` |
 | `start`, `end` | Seconds the layer is visible. Default 0 and `duration` |
 | `x`, `y` | Centre position, % of frame width and height. Default 50, 50 [DIRECTIONAL] |
-| `w`, `h` | rect and ellipse size, % of frame width and height |
-| `r` | circle and star radius, % of the short side |
-| `size` | % of the short side. Meaning by type: text height, path box, polygon unit, line length |
+| `w`, `h` | rect and ellipse size, % of frame width and height. Default 10 each [DIRECTIONAL] |
+| `r` | circle and star radius, % of the short side. Default 5 [DIRECTIONAL] |
+| `size` | % of the short side. Meaning by type: text height, path box, polygon unit, line length. Default 10 [DIRECTIONAL] |
 | `radius` | rect corner radius, px at a 720 px short side |
 | `points` | Star point count, default 5; the inner radius is 45% of `r` |
-| `pts` | Polygon vertices `[[x, y], …]` in units of `size`, centred on 0, 0 |
-| `d` | SVG path data in a 100×100 box centred on (50, 50), scaled so the box is `size` |
-| `fill`, `stroke` | `#hex`. `"fill": "none"` draws an outline only. With neither set, fill is white [DIRECTIONAL] |
-| `lineWidth` | px at a 720 px short side. Default 2 when `stroke` is set [DIRECTIONAL] |
-| `glow` | Blur in px at a 720 px short side, coloured like the fill |
+| `pts` | Polygon vertices `[[x, y], …]` in units of `size`, centred on 0, 0. Missing or fewer than 3 points → layer ignored |
+| `d` | SVG path data in a 100×100 box centred on (50, 50), scaled so the box is `size`. Missing or unparseable → layer ignored |
+| `fill`, `stroke` | `#hex`. `"fill": "none"` draws an outline only. With neither set, fill is white. A `line` is drawn with `stroke`, falling back to `fill`, then white [DIRECTIONAL] |
+| `lineWidth` | px at a 720 px short side. Default 2 for a `line` or when `stroke` is set [DIRECTIONAL] |
+| `glow` | Blur in px at a 720 px short side, coloured like the fill [DIRECTIONAL: `Docs/SPEC.md` §8.2 says only "px"; scaling keeps 9:16 and 1:1 looking the same as 16:9] |
 | `opacity`, `rotate` (deg), `scale` | Base values. Default 1, 0, 1 |
-| `text` | The text. `\n` starts a new line; line height is 1.15 × the text height |
+| `text` | The text. `\n` starts a new line; line height is 1.15 × the text height. Missing or empty on a `text` layer → layer ignored |
 | `font` | `display` → Fredoka, `body` → Inter, `hand` → Caveat, `bold` → Archivo. Default `body` |
 | `weight`, `align` | Font weight; `left` \| `center` \| `right`, default `center` |
 | `typeOn` | Seconds to type the text out, starting at `start` |
@@ -85,7 +85,7 @@ The frame is scaled down on screen to fit, never more than 62% of the window hei
 | `keys` | `[{"t", "x", "y", "scale", "rotate", "opacity", "fill", "w", "h", "r", "size"}]`; each key may set any subset of these |
 | `ease` | `linear` `in` `out` `inOut` (default) `back` `bounce` |
 | `loop` | Added on top of the keys: `{"bob": %, "sway": deg, "spin": deg/s, "pulse": 0–1, "drift": %, "speed": Hz}`. `speed` defaults to 1 [DIRECTIONAL] |
-| `particles` | For `type: "particles"`: `{"count" ≤ 400, "motion": "snow" \| "rise" \| "drift" \| "twinkle" \| "burst", "color", "size": 0.2–2, "speed": 0.5–3}` |
+| `particles` | For `type: "particles"`: `{"count" ≤ 400, "motion": "snow" \| "rise" \| "drift" \| "twinkle" \| "burst", "color", "size": 0.2–2, "speed": 0.5–3}`. Defaults: `count` 50, `motion` `drift`, `color` white, `size` 1, `speed` 1 [DIRECTIONAL] |
 
 Every size, width and blur given "in px at a 720 px short side" scales with the actual short side. In a 1:1 frame they are 1.5× larger.
 
@@ -122,7 +122,7 @@ The camera is computed the same way as a layer's keys and applies to the whole f
 | `out` | `1 − (1 − p)³` |
 | `inOut` | `4p³` for `p < 0.5`, otherwise `1 − (−2p + 2)³ / 2` |
 | `back` | Ease-out with overshoot: `1 + 2.70158(p − 1)³ + 1.70158(p − 1)²` |
-| `bounce` | Standard ease-out bounce (four decaying bounces, ending at 1) |
+| `bounce` | Penner ease-out bounce with `n = 7.5625`, `d = 2.75`: `n·p²` for `p < 1/d`; `n·(p − 1.5/d)² + 0.75` for `p < 2/d`; `n·(p − 2.25/d)² + 0.9375` for `p < 2.5/d`; otherwise `n·(p − 2.625/d)² + 0.984375` |
 
 ### 3.5 Particles
 
@@ -152,6 +152,7 @@ Behavior:
 - Preview playback runs in real time and loops at the end [DIRECTIONAL].
 - When a new or revised spec arrives (SPEC-003), playback restarts from 0.
 - When the project has no animation spec (a new project, or after Start over), the player loops the sample spec in §13 with the status tag "Sample preview" (`Docs/SPEC.md` §5.1).
+- When the project has a spec, the player plays it in every stage. SPEC-003 §3.3 sets the status tag.
 
 ### 3.7 Craft guidance for Claude
 
@@ -172,7 +173,7 @@ Claude reads these with the format when it writes or revises a spec (SPEC-003). 
 | BR-PLAYER-2 | The computed state of every layer at time `t` MUST depend only on the spec and `t`. Particles use a seeded random sequence. | `Docs/SPEC.md` §8.3 |
 | BR-PLAYER-3 | A bad value MUST never stop playback. Out-of-range numbers are clamped to their stated range, unknown layer types and invalid colours are ignored, and a layer that fails to draw is skipped for that frame. | `Docs/SPEC.md` §8.1, §10 ("the renderer never throws out of the animation loop"); clamp/ignore split [DIRECTIONAL] |
 | BR-PLAYER-4 | The format in §3.2–§3.5 MUST be the only definition of the animation spec. The format reference Claude reads (SPEC-003) states the same thing. | `Docs/SPEC.md` §6.1 ("copied verbatim") |
-| BR-PLAYER-5 | Recording (SPEC-004) MUST compute frames exactly as the preview does. | `Docs/SPEC.md` §2 (what you approve is what you save) |
+| BR-PLAYER-5 | Recording (SPEC-004) MUST compute frames exactly as the preview does. | Inferred from `Docs/SPEC.md` §2: the flow approves a preview and then saves it |
 | BR-PLAYER-6 | If a font hasn't loaded (offline, blocked), text MUST still be drawn in a fallback system font. | [DIRECTIONAL] Google Fonts is the only font source (SPEC-001 BR-SHELL-7) |
 
 Rules proved elsewhere:
@@ -207,7 +208,6 @@ Concurrency, timeouts and cross-user access don't apply: drawing is local and sy
 ## 8. Non-functional
 
 - The player sustains 30 frames per second for a 16:9 spec with 60 layers and 400 particles, on a recent laptop in the browsers listed in SPEC-001 BR-SHELL-11 [DIRECTIONAL]. Recording at 30 fps (SPEC-004) needs this.
-- Computing a frame's layer states (§3.3, without drawing) takes under 2 ms for 60 layers [DIRECTIONAL].
 
 ## 10. Acceptance criteria
 
@@ -216,7 +216,7 @@ Tiers as in SPEC-001 §10.
 | # | Criterion | Tier |
 |---|---|---|
 | AC-1 | The sample spec (§13) gives the layer values in §13's table at t = 0, 1.5, 3 and 6. | unit |
-| AC-2 | Each easing curve returns 0 at p = 0 and 1 at p = 1. `inOut` returns 0.5 at p = 0.5; `back` exceeds 1 somewhere in (0, 1). | unit |
+| AC-2 | Each easing curve returns 0 at p = 0 and 1 at p = 1. `inOut` returns 0.5 at p = 0.5; `back` exceeds 1 somewhere in (0, 1); `bounce` returns 0.75 at p = 1.5/2.75. | unit |
 | AC-3 | When the first key is at `start`, the key's value holds there. When it's later, the value eases from the base value. | unit |
 | AC-4 | Colours interpolate per channel: `#000000` → `#ffffff` at progress 0.5 with `linear` gives `#808080` (rounded). | unit |
 | AC-5 | Two computations of the same spec at the same `t`, particles included, give identical results. | unit |
@@ -225,8 +225,9 @@ Tiers as in SPEC-001 §10.
 | AC-8 | In the browser, the sample plays and loops labelled "Sample preview". Play/pause, the scrubber and the time display work. | manual |
 | AC-9 | A spec with a layer that throws while drawing keeps playing, with the other layers visible. | manual |
 | AC-10 | 16:9, 9:16 and 1:1 specs display at the right proportions, within 62% of the window height. | manual |
-| AC-11 | A 60-layer, 400-particle spec plays without visible stutter in each browser in SPEC-001 BR-SHELL-11. | manual |
+| AC-11 | A 16:9 spec with 60 layers and 400 particles plays at 29 fps or more, read from the browser's frame-rate meter over 10 s, in each browser in SPEC-001 BR-SHELL-11. | manual |
 | AC-12 | With Google Fonts blocked, text layers still draw in a fallback font. | manual |
+| AC-13 | Defaults: a rect with no `w`/`h`, a circle with no `r`, a text layer with no `size`, a particle layer with no `particles` settings, and a line with no `stroke` all draw with the §3.2 defaults. A polygon with 2 points, a path with no `d` and a text layer with no `text` are ignored. | unit |
 
 ## 12. References
 
@@ -272,6 +273,7 @@ Values are rounded to 3 decimals.
 |---|---|---|---|
 | 2026-12-07 | When the first key is at `start`, it overrides the base value | `Docs/SPEC.md` §8.3 leaves this case undefined, and the sample (§8.5) sets both base and t = 0 keys on the sun and the boat; the key winning matches the sample's evident intent | §3.3 step 2, AC-3, §13 |
 | 2026-12-07 | Easing curves defined as cubic and Penner curves | Named but undefined in `Docs/SPEC.md`; tests need exact values | §3.4, AC-2 |
+| 2026-12-07 | Defaults for every optional size and particle field; layers missing their essential field (`pts`, `d`, `text`) are ignored; `glow` scales with the short side; `bounce` given as a formula | Spec review found these undefined; tests need exact values | §3.2, §3.4, AC-2, AC-13 |
 | 2026-12-07 | Frame computation is a pure, separately testable unit | User decision recorded in SPEC-001 (BR-SHELL-6) | AC-1–AC-7 are unit tests |
 
 ## 16. Changelog
@@ -279,3 +281,4 @@ Values are rounded to 3 decimals.
 | Date | Change |
 |---|---|
 | 2026-12-07 | Initial version |
+| 2026-12-07 | Revised after spec review: field defaults, `bounce` formula, `glow` marked as a choice, measurable frame-rate criterion; dropped the untested 2 ms target |

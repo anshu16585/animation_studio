@@ -18,7 +18,9 @@ There is no app yet. Before any Claude call, animation or video export can work,
 - the setup check and the setup message
 - protecting the local server from other websites
 - the project-state document and how it's saved and restored
-- the page layout: header and stage tracker, chat panel, monitor panel, themes, the Start over action
+- the page layout: header and stage tracker, chat panel, monitor panel, fonts, themes, the Start over action
+- the project lock while work is in progress, and notices
+- which Claude credential the app may use
 - the shared Copy-button behavior
 - README setup instructions
 
@@ -38,7 +40,7 @@ There is no app yet. Before any Claude call, animation or video export can work,
 | Step | Pre-condition | What happens |
 |---|---|---|
 | 1 | Node 22 or later installed (BR-SHELL-1) | The user runs `npm start`, presses F5 in VS Code ("Run Animation Studio"), or double-clicks the start script for their OS. On first run the start scripts install dependencies first. |
-| 2 | — | The app reads `.env` from the app folder, if present (§9). |
+| 2 | — | The app reads its settings: each one from the shell environment if set there, otherwise from `.env` in the app folder, if present (§9) [DIRECTIONAL: shell wins, as is usual for `.env` files]. |
 | 3 | The port is free | The server listens on `127.0.0.1` at `PORT`. It prints the app URL and the absolute path of the output folder. If `ANTHROPIC_API_KEY` is missing, it prints a warning. |
 | 4 | `OPEN_BROWSER` is not `0` | The default browser opens at the app URL. |
 
@@ -48,10 +50,10 @@ There is no app yet. Before any Claude call, animation or video export can work,
 
 When the page loads, it asks the server for its health:
 - whether the Claude integration is installed
-- whether an API key is configured
+- whether an API key is configured (`ANTHROPIC_API_KEY` set and not empty, BR-SHELL-12)
 - the absolute output folder path
 
-If either of the first two is false, the chat shows the matching setup message as a system line. The wording is in SPEC-003 §6, which owns the friendly-error wording. The rest of the UI stays usable: the sample preview plays and the layout works.
+If either of the first two is false, the chat shows the matching setup message as a notice (§3.5). The wording is in SPEC-003 §6, which owns the friendly-error wording. The rest of the UI stays usable: the sample preview plays and the layout works.
 
 ### 3.3 Project state
 
@@ -69,38 +71,64 @@ One project-state document holds the whole current project:
 
 Saving and restoring:
 - The page saves the whole document to the server 300 ms after the last change, collapsing rapid changes into one save (`Docs/SPEC.md` §5.2).
-- On load, the page restores the saved document.
+- Every successful save gets a new **revision** number from the server. The number goes up by one on each save and is not part of the document. SPEC-004 uses it to check that the files it writes match what the user approved. [DIRECTIONAL]
+- The server stores whatever JSON object it's given. Checking happens when the page loads the document.
+- On load, the page restores the saved document. A field that is missing or of the wrong type takes its empty-project value (below) [DIRECTIONAL].
 - A saved `stage` of `export` is restored as `preview`, because an export can't resume after a reload (`Docs/SPEC.md` §5.2).
-- With no saved document, the project is empty: stage `brief`, no messages, everything else null, empty or 0.
+- A stage whose prerequisite is missing falls back to the last stage whose prerequisite holds [DIRECTIONAL]:
+  - `preview` needs an animation spec
+  - `prompt` needs a non-empty prompt
+  - an unknown stage counts as `brief`
+- With no saved document, the project is empty: stage `brief`, no messages, `brief`/`spec`/`variants` null, `prompt` empty, `version` 0.
 
 ### 3.4 Layout
 
 From `Docs/SPEC.md` §5.1:
 
+- **Fonts:** Archivo for titles, Inter for the rest of the UI. Fredoka and Caveat are also loaded for use inside animations (SPEC-002). All four come from Google Fonts (`Docs/SPEC.md` §5).
 - **Header:** the title "Animation Studio", a one-line explainer, and a 4-step tracker (Shape idea → Final prompt → Preview & correct → Save). The current step has a red dot, finished steps are teal, and future steps are grey.
 - **Body:** two columns, chat and monitor, in a 5:7 width ratio. Below 900 px they stack, with the monitor first.
 - **Chat:**
   - a scrolling log: Claude on the left (grey bubbles), the user on the right (teal bubbles), system lines centred, small and muted
   - a text box: Enter sends, Shift+Enter adds a new line
   - **Send** and **Start over** buttons
-  - Other specs can lock the chat while work is in progress (SPEC-003, SPEC-004). Locked means the text box and Send are disabled.
-- **Start over:** the first click changes the button to a confirm state. A second click within 3 s resets the project to empty (§3.3). If there's no second click, it reverts after 3 s.
+- **Start over:** the first click changes the button to a confirm state. A second click within 3 s resets the project to empty (§3.3). If there's no second click, it reverts after 3 s. Start over also cancels work in progress (§3.4.1).
 - **Monitor:** always dark (`#0d0e11`). It shows the project title, a status tag, the player (SPEC-002) and the panel for the current stage (SPEC-003, SPEC-004, SPEC-005).
 - **Theme:** light and dark, following the OS setting. Accent `#e5432d`, support `#12555f`. Controls are at least 44 px tall and show a visible focus ring.
 
-### 3.5 Copy buttons
+#### 3.4.1 Project lock
+
+While a Claude task (SPEC-003, SPEC-005) or a video save (SPEC-004) is in progress, the project is **locked** (BR-SHELL-13):
+
+| While locked | Controls |
+|---|---|
+| Disabled | Every control that changes the project: the chat text box and **Send**, the prompt text box (read-only), and every stage button (**Brief looks right — write the final prompt**, **Approve & render preview**, **Back to brief**, **Edit prompt**, **Approve & save video**, **Make Veo / Kling / Runway prompts**, **Keep editing**) |
+| Still enabled | **Copy** buttons, scrolling, the variants section's open/close, and the player controls (SPEC-004 disables the player controls while recording) |
+| Enabled as an escape | **Start over**. Confirming it cancels the work in progress and unlocks the project: a running Claude task is stopped (SPEC-003 BR-FLOW-9), and a recording or upload is abandoned (SPEC-004) |
+
+A result that arrives for work cancelled by Start over is discarded, never applied to the new project (BR-SHELL-14).
+
+### 3.5 Notices
+
+Two kinds of system line are **notices**: shown in the chat, but not saved in `messages` (BR-SHELL-15):
+- the setup messages (§3.2)
+- the save-failure message (§6)
+
+Each notice is shown at most once until its cause clears. Other system lines (task errors, "Saved to …") are saved like any message. [DIRECTIONAL: a saved notice would trigger another save, and a reload would show it again.]
+
+### 3.6 Copy buttons
 
 Every **Copy** button in the app copies its text to the clipboard and briefly confirms ("Copied"). If the browser refuses clipboard access, the button shows "Couldn't copy — select the text and copy it manually" [DIRECTIONAL].
 
-### 3.6 Setup instructions
+### 3.7 Setup instructions
 
 The README covers:
 - installing Node 22+
 - `npm install`
-- copying `.env.example` to `.env` and setting the API key, with where to get one
+- copying `.env.example` to `.env` and setting the API key, with where to get one. The app uses only this key, never a saved Claude login (BR-SHELL-12).
 - the three ways to start the app
 - where videos are saved
-- where to put optional extra skills for the app (SPEC-003 BR-FLOW-12)
+- where the app's skills live and how to add or remove them (SPEC-003 BR-FLOW-12), and the third-party licence notice
 - the optional settings in §9
 - a cost note: each Claude step uses API credits, and generating or revising the animation costs the most (`Docs/SPEC.md` §9)
 
@@ -114,11 +142,15 @@ The README covers:
 | BR-SHELL-4 | Every `/api/` request MUST be refused with 403 unless its `Host` is the app's own address (`127.0.0.1:<PORT>` or `localhost:<PORT>`). A request with an `Origin` header MUST also have that header be the app's own origin. | User, 2026-12-07 (Decision Log) |
 | BR-SHELL-5 | Runtime dependencies MUST be limited to the Claude Agent SDK and the bundled video converter. Tests MUST use only what Node ships with. There's no front-end build step. | `Docs/SPEC.md` §3; user, 2026-12-07 |
 | BR-SHELL-6 | The front end MUST be static files served as-is. Its logic MAY be split into separate browser modules, so that pure logic (renderer, stream parsing, answer extraction) can be unit-tested. | User, 2026-12-07 (Decision Log); supersedes the single-file rule in `Docs/SPEC.md` §5 |
-| BR-SHELL-7 | The app MUST make no network calls except to Claude (SPEC-003) and Google Fonts. No telemetry. | `Docs/SPEC.md` §10 |
+| BR-SHELL-7 | The app MUST make no network calls except to Claude (SPEC-003) and Google Fonts. No telemetry. This includes the Claude integration's own process: its telemetry, error reporting and other non-essential traffic MUST be switched off. | `Docs/SPEC.md` §10; the integration's switches checked 2026-12-07 (Decision Log) |
 | BR-SHELL-8 | `.env`, the `data/` folder, the `output/` folder and installed dependencies MUST be git-ignored. | `Docs/SPEC.md` §10 |
 | BR-SHELL-9 | UI transitions MUST respect the OS reduced-motion setting. The animation preview itself is exempt. | `Docs/SPEC.md` §10 |
 | BR-SHELL-10 | A saved project-state document MUST be either the previous complete document or the new complete one, never a partial write. | [DIRECTIONAL] a half-written file would lose the whole project; nothing in `Docs/SPEC.md` covers it |
 | BR-SHELL-11 | The app MUST work in current Chrome and Edge on Windows, and current Chrome and Safari on macOS. | `Docs/SPEC.md` §11 AC 10 |
+| BR-SHELL-12 | The only Claude credential MUST be `ANTHROPIC_API_KEY`, from the shell environment or `.env`. A saved Claude login (subscription or Console sign-in) on the machine MUST never be used. With no key, Claude actions are refused (SPEC-003 §5). | User, 2026-12-07 (Decision Log) |
+| BR-SHELL-13 | While the project is locked (§3.4.1), no control other than Start over MAY change the project. | Review finding, 2026-12-07 (Decision Log) |
+| BR-SHELL-14 | A result from work cancelled by Start over MUST NOT be applied. | Review finding, 2026-12-07 (Decision Log) |
+| BR-SHELL-15 | Notices (§3.5) MUST NOT be saved in `messages`. | Review finding, 2026-12-07 (Decision Log) |
 
 Rules with no criterion of their own: BR-SHELL-6 is a MAY, so there's nothing to fail. BR-SHELL-11 is checked by every manual criterion, run in each listed browser.
 
@@ -150,8 +182,8 @@ Returns the app page. Responses are never cached (`Docs/SPEC.md` §4.2). The pag
 | | |
 |---|---|
 | **Inputs** | body: a project-state JSON document, at most 25 MB (`Docs/SPEC.md` §4.2) |
-| **Returns** | `{"ok": true}` |
-| **Repeat call** | Idempotent. The document is replaced, so the last write wins. |
+| **Returns** | `{"ok": true, "revision": <integer>}`, the revision of the document just saved (§3.3) |
+| **Repeat call** | The document is replaced, so the last write wins. The revision goes up by one each time. |
 
 | Failure | Status | Retryable? |
 |---|---|---|
@@ -171,13 +203,15 @@ Returns the app page. Responses are never cached (`Docs/SPEC.md` §4.2). The pag
 | Condition | Expected behavior | Recovery |
 |---|---|---|
 | Dependencies not installed | Page and health load; health reports `sdk: false`; chat shows the install message | Run `npm install`, restart |
-| No API key | Startup warning in the terminal; health reports `apiKey: false`; chat shows the key message | Add the key to `.env`, restart |
+| No API key (in neither the shell nor `.env`) | Startup warning in the terminal; health reports `apiKey: false`; the key notice is shown; Claude actions are refused (SPEC-003 §5), even if a Claude login is saved on the machine (BR-SHELL-12) | Add the key to `.env`, restart |
 | `PORT` already in use | `npm start` exits with a message naming the port and the `PORT` setting [DIRECTIONAL] | Free the port or set `PORT` |
 | `PORT` not a valid port number | Exits with a message naming `PORT` [DIRECTIONAL] | Fix `.env` |
 | Node older than 22 | Exits with the required-version message (BR-SHELL-1) | Upgrade Node |
-| No `.env` file | Runs with defaults; same as no API key | Copy `.env.example` |
+| No `.env` file | Runs with defaults; any setting found in the shell environment is used | Copy `.env.example` |
 | Saved state file is unreadable or not valid JSON | `GET /api/state` returns `{}`; the server prints a warning naming the file; the next save overwrites it [DIRECTIONAL] | Automatic |
-| Save fails (server stopped, disk full) | System line in chat: "Couldn't save the project — is the app still running?"; the next change retries the save [DIRECTIONAL] | Restart the app |
+| Save fails (server stopped, disk full) | Notice (§3.5): "Couldn't save the project — is the app still running?", shown once until a save succeeds. The next change retries the save. [DIRECTIONAL] | Restart the app |
+| Saved document has missing, wrong-typed or inconsistent fields | Loaded with the fallbacks of §3.3 | — |
+| Start over while a task or save is in progress | The work is cancelled; any late result is discarded (§3.4.1) | — |
 | Two tabs open on the same project | Each saves its whole document; the last save wins. Not merged. [DIRECTIONAL] | Use one tab |
 | Same `PUT` sent twice | Idempotent (§5) | — |
 | Another website calls the API | Refused with 403 (BR-SHELL-4) | — |
@@ -197,7 +231,6 @@ Single user on their own machine. No accounts, no permissions. The only boundary
 ## 8. Non-functional
 
 - Saved project document: up to 25 MB.
-- Page ready (layout shown, sample preview playing) within 2 s of the browser opening on a local machine [DIRECTIONAL].
 - One project, one user, one or two tabs.
 
 ## 9. Configuration and observability
@@ -206,10 +239,22 @@ Single user on their own machine. No accounts, no permissions. The only boundary
 
 | Name | Required? | Missing value | Used by |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | For Claude features | App runs; Claude actions show the key setup message (BR-SHELL-3) | SPEC-003 |
+| `ANTHROPIC_API_KEY` | For Claude features | App runs; Claude actions are refused with the key setup message (BR-SHELL-3, BR-SHELL-12) | SPEC-003 |
 | `PORT` | No | `5173` | this spec |
 | `CLAUDE_MODEL` | No | The Claude integration's own default model (`Docs/SPEC.md` §9) | SPEC-003 |
 | `OPEN_BROWSER` | No | Browser opens; `0` turns it off | this spec |
+
+Every setting can come from the shell environment or `.env`; the shell wins (§3.1).
+
+**Test-only overrides.** These are not in `.env.example` and are documented with the tests. They let the integration tier run without touching the user's data, credits or real timeouts [DIRECTIONAL]:
+
+| Name | Effect when set | Used by |
+|---|---|---|
+| `STUDIO_DATA_DIR` | Project state is kept in this folder instead of `data/` | this spec |
+| `STUDIO_OUTPUT_DIR` | Videos are saved in this folder instead of `output/` | SPEC-004 |
+| `STUDIO_TASK_TIMEOUT_S` | Replaces the 300 s Claude task limit | SPEC-003 |
+| `STUDIO_FAKE_CLAUDE` | Path to a scripted stand-in that answers Claude tasks instead of the real integration | SPEC-003 |
+| `STUDIO_CONVERTER` | Path to the video converter to use, or `none` to act as if none is installed | SPEC-004 |
 
 **Log events worth keeping** (terminal output; no log files):
 
@@ -225,7 +270,10 @@ No message or prompt text is ever logged.
 
 ## 10. Acceptance criteria
 
-Tiers: **unit** and **integration** run under `node:test` (integration starts a real server and calls it over HTTP). **manual** is a scripted browser walkthrough, because there are no browser-automation dependencies (BR-SHELL-5).
+Tiers:
+- **unit** and **integration** run under `node:test`. Integration starts a real server, with the test-only overrides of §9, and calls it over HTTP.
+- **manual** is a scripted browser walkthrough, because there are no browser-automation dependencies (BR-SHELL-5).
+- A suite whose precondition is missing (for example the video converter not installed) MUST fail, never skip silently.
 
 | # | Criterion | Tier |
 |---|---|---|
@@ -235,7 +283,7 @@ Tiers: **unit** and **integration** run under `node:test` (integration starts a 
 | AC-4 | `PUT /api/state` then `GET /api/state` returns the same document. With no saved file, `GET` returns `{}`. | integration |
 | AC-5 | `PUT /api/state` with invalid JSON returns 400, with a body over 25 MB returns 413, and the saved document is unchanged in both cases. | integration |
 | AC-6 | An `/api/` request with a foreign `Host`, or a foreign `Origin`, returns 403. The same request with the app's own `Host` and `Origin` succeeds. | integration |
-| AC-7 | The server isn't reachable on any address except `127.0.0.1`. | integration |
+| AC-7 | On a machine with at least one non-loopback address, the server isn't reachable on it; only `127.0.0.1` answers. | integration |
 | AC-8 | Restarting the app restores the conversation, stage, prompt and preview. A project saved at stage `export` reopens at `preview`. | manual (restore); unit (the export → preview rule) |
 | AC-9 | Start over resets only on a second click within 3 s; after 3 s the button reverts. | manual |
 | AC-10 | An unreadable state file makes `GET /api/state` return `{}` and logs a warning. | integration |
@@ -244,7 +292,14 @@ Tiers: **unit** and **integration** run under `node:test` (integration starts a 
 | AC-13 | The package manifest declares exactly the two runtime dependencies of BR-SHELL-5 and no development dependencies. | unit |
 | AC-14 | If writing a new project document fails partway (simulated write error), `GET /api/state` still returns the previous complete document. | integration |
 | AC-15 | The ignore list covers `.env`, `data/`, `output/` and installed dependencies. | unit |
-| AC-16 | During a full flow (brief → save), the browser's network panel shows no external requests except Google Fonts, and the server opens no outbound connections except Claude's. | manual |
+| AC-16 | During a full flow (brief → save), the browser's network panel shows no external requests except Google Fonts, and neither the server nor the Claude integration's process opens outbound connections except to the Claude API. | manual |
+| AC-17 | The Claude integration is started with telemetry, error reporting and non-essential traffic switched off. | integration |
+| AC-18 | A key in the shell environment is used when `.env` has none, and wins over a different key in `.env`. With neither, health reports `apiKey: false`. | integration |
+| AC-19 | While a task runs, every control listed as disabled in §3.4.1 is disabled; Copy and the player still work; Start over cancels the task and unlocks the project. | manual |
+| AC-20 | A result that arrives after Start over leaves the new, empty project unchanged. | unit |
+| AC-21 | Setup and save-failure notices never appear in the saved `messages`. A failing save shows its notice once, not repeatedly. | unit |
+| AC-22 | Loading a document with a missing field, a wrong-typed field, stage `preview` with no spec, or stage `nonsense` gives the §3.3 fallbacks. | unit |
+| AC-23 | Each successful `PUT /api/state` returns a revision one higher than the last. | integration |
 
 ## 11. Open questions
 
@@ -275,6 +330,12 @@ None that block the build.
 | 2026-12-07 | No test dependencies; tests use `node:test`; browser-only criteria are manual | User chose zero extra dependencies over adding a browser-automation library | BR-SHELL-5; "manual" tier in all specs |
 | 2026-12-07 | Front-end logic may be split into separate static browser modules (was a single HTML file) | Lets `node:test` unit-test the renderer and parsing logic without a build step | BR-SHELL-6 |
 | 2026-12-07 | State fields named `messages` (`{role, text}`) and `version` (were `msgs` (`{r, t}`) and `ver` in `Docs/SPEC.md` §5.2) | They become persisted names in the saved file, and no code exists yet, so renaming is free now; the short forms were opaque | §3.3, SPEC-003…005 |
+| 2026-12-07 | API key only: the app never uses a saved Claude login; with no key, Claude actions are refused | User decision. A check of the Agent SDK showed that with no key it falls back to any saved Claude login, which would bill a different account without the user noticing | BR-SHELL-12, SPEC-003 §5 |
+| 2026-12-07 | Project lock covers every control that changes the project; Start over is the escape and discards late results | Spec review found that locking only the chat let edits race running tasks (stale variants, overwritten edits, a wrong export) | §3.4.1, BR-SHELL-13/14 |
+| 2026-12-07 | Setup and save-failure lines are notices, not saved messages | Spec review: a saved failure line triggers another save in a loop, and setup lines would pile up on reload | §3.5, BR-SHELL-15 |
+| 2026-12-07 | Each save gets a revision number | Lets a video save prove its files match what the user approved (SPEC-004) | §3.3, §5 |
+| 2026-12-07 | The Claude integration's telemetry, error reporting and non-essential traffic are switched off | Its bundled process has these switches (checked in SDK 0.3.337); without them the "no telemetry" rule isn't met | BR-SHELL-7, AC-17 |
+| 2026-12-07 | Test-only overrides for the data and output folders, task timeout, a Claude stand-in and the converter | Spec review: integration tests would otherwise overwrite the user's data, wait 300 s, or need real credits | §9 |
 | 2026-12-07 | Refuse `/api/` requests from foreign `Host` or `Origin` | Binding to 127.0.0.1 doesn't stop other sites in the same browser (or DNS rebinding) from spending credits, overwriting the project or opening folders | BR-SHELL-4, AC-6 |
 
 ## 16. Changelog
@@ -282,3 +343,4 @@ None that block the build.
 | Date | Change |
 |---|---|
 | 2026-12-07 | Initial version |
+| 2026-12-07 | Revised after spec review: project lock, notices, load fallbacks, revisions, key precedence, UI fonts, test overrides; dropped the untestable 2 s page-ready target |
