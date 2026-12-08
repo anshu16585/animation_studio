@@ -96,7 +96,7 @@ The state of every layer at time `t` comes only from the spec and `t`. The same 
 1. **Visibility.** Skip the layer when `t` is outside [`start`, `end`].
 2. **Keys.** For each animated property, use only the keys that set it, sorted by `t`:
    - **Between two keys:** interpolate with the layer's easing (§3.4). Numbers interpolate directly; colours interpolate per red, green and blue channel.
-   - **Before the first key:** if the layer has a base value for the property and the first key's `t` is after `start`, ease from the base value at `start` to the first key. If the first key's `t` is at or before `start`, or there's no base value, hold the first key's value. [DIRECTIONAL: `Docs/SPEC.md` §8.3 doesn't say which wins when the first key is at `start`; this makes the key win, which is what the sample in §13 relies on.]
+   - **Before the first key:** a *base value* is one set explicitly on the layer; defaults from §3.2 don't count [DIRECTIONAL]. If the layer has a base value for the property and the first key's `t` is after `start`, ease from the base value at `start` to the first key. If the first key's `t` is at or before `start`, or there's no base value, hold the first key's value. [DIRECTIONAL: `Docs/SPEC.md` §8.3 doesn't say which wins when the first key is at `start`; this makes the key win, which is what the sample in §13 relies on.]
    - **After the last key:** hold the last key's value.
 3. **Loop.** With `tt = t × speed × 2π`, where `t` is the video time:
    - `y += sin(tt) × bob`
@@ -216,8 +216,8 @@ Tiers as in SPEC-001 §10.
 | # | Criterion | Tier |
 |---|---|---|
 | AC-1 | The sample spec (§13) gives the layer values in §13's table at t = 0, 1.5, 3 and 6. | unit |
-| AC-2 | Each easing curve returns 0 at p = 0 and 1 at p = 1. `inOut` returns 0.5 at p = 0.5; `back` exceeds 1 somewhere in (0, 1); `bounce` returns 0.75 at p = 1.5/2.75. | unit |
-| AC-3 | When the first key is at `start`, the key's value holds there. When it's later, the value eases from the base value. | unit |
+| AC-2 | Within 1e-9, each easing curve returns 0 at p = 0 and 1 at p = 1. `inOut` returns 0.5 at p = 0.5; `back` exceeds 1 somewhere in (0, 1); `bounce` returns 0.75 at p = 1.5/2.75. | unit |
+| AC-3 | When the first key is at `start`, the key's value holds there. When it's later, the value eases from the explicit base value. With no explicit base (only a default), the first key's value holds from `start`: `opacity` keys at t = 1 (0) and t = 2 (1) on a layer with no `opacity` give opacity 0 at t = 0. | unit |
 | AC-4 | Colours interpolate per channel: `#000000` → `#ffffff` at progress 0.5 with `linear` gives `#808080` (rounded). | unit |
 | AC-5 | Two computations of the same spec at the same `t`, particles included, give identical results. | unit |
 | AC-6 | Invalid `aspect`, `duration` 99, `count` 5000, an unknown type and an invalid colour are clamped or ignored as §6 says, without errors. | unit |
@@ -272,6 +272,7 @@ Values are rounded to 3 decimals.
 | Date | Decision | Rationale | Impact |
 |---|---|---|---|
 | 2026-12-07 | When the first key is at `start`, it overrides the base value | `Docs/SPEC.md` §8.3 leaves this case undefined, and the sample (§8.5) sets both base and t = 0 keys on the sun and the boat; the key winning matches the sample's evident intent | §3.3 step 2, AC-3, §13 |
+| 2026-12-07 | Only an explicit layer value counts as a base value; defaults don't | Re-review: once defaults existed, every layer would otherwise ease from its default, so a fade-in keyed from 0 would flash at full opacity first | §3.3 step 2, AC-3 |
 | 2026-12-07 | Easing curves defined as cubic and Penner curves | Named but undefined in `Docs/SPEC.md`; tests need exact values | §3.4, AC-2 |
 | 2026-12-07 | Defaults for every optional size and particle field; layers missing their essential field (`pts`, `d`, `text`) are ignored; `glow` scales with the short side; `bounce` given as a formula | Spec review found these undefined; tests need exact values | §3.2, §3.4, AC-2, AC-13 |
 | 2026-12-07 | Frame computation is a pure, separately testable unit | User decision recorded in SPEC-001 (BR-SHELL-6) | AC-1–AC-7 are unit tests |
@@ -281,4 +282,5 @@ Values are rounded to 3 decimals.
 | Date | Change |
 |---|---|
 | 2026-12-07 | Initial version |
+| 2026-12-07 | Revised after re-review: base value defined as explicit only; easing tolerance |
 | 2026-12-07 | Revised after spec review: field defaults, `bounce` formula, `glow` marked as a choice, measurable frame-rate criterion; dropped the untested 2 ms target |

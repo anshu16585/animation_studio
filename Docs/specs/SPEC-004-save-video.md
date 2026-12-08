@@ -44,15 +44,15 @@ Once the user approves a preview, they want a normal video file they can post or
 | Step | What happens | Source |
 |---|---|---|
 | 1 | The user presses **Approve & save video**. Stage → `export`; the project is locked (SPEC-001 §3.4.1) and the player controls are disabled; the monitor shows a progress bar. | `Docs/SPEC.md` §2 |
-| 2 | The project state is saved immediately, not after the usual 300 ms delay. The revision the server returns marks the approved project (BR-SAVE-3). Nothing is recorded until this save succeeds; if it fails, the save stops (§6). | [DIRECTIONAL] |
-| 2a | The page waits until the four animation fonts (SPEC-001 §3.4) have loaded, or 5 s have passed, so the recording draws text the same way the preview does (BR-SAVE-1). | [DIRECTIONAL] |
-| 3 | The animation plays once from t = 0 for exactly `duration` seconds in real time, while the frame is recorded at 30 fps and about 8 Mbps. The progress bar shows elapsed / duration. | `Docs/SPEC.md` §5.4 |
-| 4 | The browser records MP4 (H.264) if it can, otherwise WebM. Preference: MP4 with H.264, MP4, WebM with VP9, WebM. | `Docs/SPEC.md` §5.4 |
-| 5 | The recording is uploaded to the app with its container type and the revision from step 2. If the saved project's revision is no longer that one (another tab saved in between), the app refuses the save and writes nothing (BR-SAVE-3). | `Docs/SPEC.md` §4.2; revision check [DIRECTIONAL] |
+| 2 | The project state, including stage `export`, is saved immediately. This replaces any save still waiting on the 300 ms delay, and the page sends no other state save until the upload's answer arrives. The revision the server returns marks the approved project (BR-SAVE-3). Nothing is recorded until this save succeeds; if it fails, the save stops (§6). | [DIRECTIONAL] |
+| 2a | The page waits until the four animation fonts (SPEC-002 §3.2 `font`) have loaded, or 5 s have passed, so the recording draws text the same way the preview does (BR-SAVE-1). | [DIRECTIONAL] |
+| 3 | The page picks the recording format: MP4 (H.264) if the browser can, otherwise WebM. Preference: MP4 with H.264, MP4, WebM with VP9, WebM. | `Docs/SPEC.md` §5.4 |
+| 4 | The animation plays once from t = 0 for exactly `duration` seconds in real time, while the frame is recorded in that format at 30 fps and about 8 Mbps. The progress bar shows elapsed / duration. | `Docs/SPEC.md` §5.4 |
+| 5 | The recording is uploaded to the app with its container type and the revision from step 2. If the saved project's revision is no longer that one (another tab saved in between), the app refuses the save and writes nothing (BR-SAVE-3). Otherwise the app keeps its own copy of the project at that revision, and steps 6–8 use only that copy. Later saves can't change what is written. | `Docs/SPEC.md` §4.2; revision check [DIRECTIONAL] |
 | 6 | The app creates the output folder (§3.2) and stores the upload in it. | `Docs/SPEC.md` §4.4 |
 | 7 | The app converts it to the final MP4 (§3.3). If that works, the raw recording is deleted; if not, the raw recording is kept as the video. | `Docs/SPEC.md` §4.4 |
-| 8 | The app writes the project files next to the video, from the saved project at that revision (§3.2). | `Docs/SPEC.md` §4.4 |
-| 9 | The monitor shows "Saved to <folder>" with **Open folder** and **Keep editing**. If the video wasn't converted, the message says it was saved as recorded (WebM or MP4). | `Docs/SPEC.md` §2, §5.4; wording [DIRECTIONAL] |
+| 8 | The app writes the project files next to the video, from its copy of the approved project (step 5, §3.2). | `Docs/SPEC.md` §4.4 |
+| 9 | The monitor shows "Saved to <folder>" with **Open folder** and **Keep editing**. The project stays locked until **Keep editing** (SPEC-001 §3.4.1). If the video wasn't converted, the message says it was saved as recorded (WebM or MP4). | `Docs/SPEC.md` §2, §5.4; wording [DIRECTIONAL] |
 
 **Post-conditions:**
 - One new folder in `output/` holding one video and the project files.
@@ -60,7 +60,7 @@ Once the user approves a preview, they want a normal video file they can post or
 
 After saving:
 - **Keep editing** returns to stage `preview` and unlocks the project.
-- **Start over** during a save abandons the recording or upload. The server removes any partial folder (BR-SAVE-7).
+- **Start over** before the upload has fully arrived abandons the save, and the server removes any partial folder (BR-SAVE-7). Once the upload has arrived, the app finishes the folder from its copy of the approved project, even if the page has moved on [DIRECTIONAL].
 - **Open folder** opens the new folder in Explorer or Finder.
 
 ### 3.2 Output folder
@@ -215,6 +215,8 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 | AC-16 | An upload whose `revision` doesn't match the saved project returns 409 and writes nothing. | integration |
 | AC-17 | If the immediate save fails, nothing is recorded and the page returns to `preview` with the message. | manual |
 | AC-18 | During recording the project is locked and the player controls are disabled. Start over abandons the save and leaves no folder. | manual |
+| AC-19 | A state save that arrives while a slow conversion runs (`STUDIO_CONVERTER` pointing at a slow stand-in) doesn't change the written prompt, brief, spec or variants files: they match the approved revision. | integration |
+| AC-20 | The save before recording replaces any pending delayed save, and no other state save is sent before the upload's answer, so a normal single-tab save never gets the "changed in another tab" 409. | unit |
 
 ## 12. References
 
@@ -244,6 +246,7 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 | 2026-12-07 | Duration tolerance ±0.25 s | "Exactly the duration" (`Docs/SPEC.md` §11) needs a testable number; real-time recording has frame-level jitter | BR-SAVE-2, AC-1 |
 | 2026-12-07 | State saved immediately before recording; files reflect the moment of approval | The usual 300 ms save delay could otherwise write files from a stale copy | BR-SAVE-3, step 2 |
 | 2026-12-07 | 30 fps is the capture rate; the final file keeps the recording's frame timing | MP4 recordings are repackaged without re-encoding (`Docs/SPEC.md` §4.4), which can't change frame timing | §3.3 |
+| 2026-12-07 | The server keeps its own copy of the approved project from upload to finish; the pre-recording save suppresses other saves | Re-review: the files could still change during conversion, and the page's own delayed save would trip the revision check | steps 2, 5, 8; AC-19, AC-20 |
 | 2026-12-07 | Approval is pinned by the save revision; an upload for a changed project is refused | Spec review: another tab, or a failed immediate save, could make the written files differ from what was approved | BR-SAVE-3, step 5, AC-16 |
 | 2026-12-07 | Wait for fonts (up to 5 s) before recording | Spec review: canvas text doesn't wait for web fonts, so the start of a recording could use the fallback font | step 2a |
 | 2026-12-07 | Copy an MP4 recording without re-encoding only if it's already H.264 4:2:0 | Spec review: some browsers' plain MP4 recordings use other codecs, which would break the playback promise | §3.3, AC-15 |
@@ -255,4 +258,5 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 | Date | Change |
 |---|---|
 | 2026-12-07 | Initial version |
+| 2026-12-07 | Revised after re-review: project copy at upload, save suppression, format chosen before recording, font pointer |
 | 2026-12-07 | Revised after spec review: revision check, immediate-save failure, font wait, codec-aware copy, slug order, project lock, measurable memory ceiling |

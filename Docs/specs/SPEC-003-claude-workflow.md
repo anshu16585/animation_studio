@@ -133,7 +133,7 @@ The monitor's status tag reads "Preview v<version>" in stage 3 (`Docs/SPEC.md` �
 | BR-FLOW-5 | `brief` MUST ask at most two questions per turn. It MUST always return the full brief, carrying over everything already decided. | `Docs/SPEC.md` §7.1 |
 | BR-FLOW-6 | Claude's text MUST be shown as plain text, never interpreted as markup. | `Docs/SPEC.md` §5.3, §10 |
 | BR-FLOW-7 | A failed task MUST leave the project unchanged (§3.3 "On `error`"). | [DIRECTIONAL] follows from BR-FLOW-3: a half-applied answer would create a second version of the truth |
-| BR-FLOW-8 | The server MUST run at most one Claude task at a time. A second request while one is running is refused. | [DIRECTIONAL] the UI already locks the chat; this covers a second tab |
+| BR-FLOW-8 | The server MUST run at most one Claude task at a time. A second request while one is running is refused. | [DIRECTIONAL] the UI already locks the project (SPEC-001 §3.4.1); this covers a second tab |
 | BR-FLOW-9 | If the page disconnects (closed tab, reload, Start over) while a task runs, the server MUST stop the task so no more credits are spent. | [DIRECTIONAL] |
 | BR-FLOW-10 | Scene timings in a written or edited prompt MUST add up to the brief's duration. | `Docs/SPEC.md` §7.2 |
 | BR-FLOW-11 | The app works without any third-party skill installed. | `Docs/SPEC.md` §6.2 |
@@ -178,12 +178,13 @@ An answer that fails "Valid when" is a format error (§6). "Valid when" checks o
 
 ## 6. Failure and edge behavior
 
-The friendly messages (`Docs/SPEC.md` §4.5). This spec owns the wording. The first two arrive as a 503 before any run (§5); SPEC-001 §3.2 also shows them as notices when the page loads. The rest arrive as `error` events. All are shown as system lines in the chat.
+The friendly messages (`Docs/SPEC.md` §4.5). This spec owns the wording. The first two arrive as a 503 before any run (§5) and are shown as notices (SPEC-001 §3.5), never saved; SPEC-001 §3.2 also shows them when the page loads. The rest arrive as `error` events and are shown as saved system lines in the chat.
 
 | Condition | Message | Recovery |
 |---|---|---|
 | Claude integration not installed | Run `npm install` in the app folder, then restart. | Install, restart |
-| No API key, or Anthropic rejects the key | Put your `ANTHROPIC_API_KEY` in the `.env` file, then restart the app. | Fix `.env`, restart |
+| No API key | Put your `ANTHROPIC_API_KEY` in the `.env` file, then restart the app. | Fix `.env`, restart |
+| Anthropic rejects the key | Anthropic rejected the API key from <the `.env` file \| your shell environment>. Fix it there, then restart the app. [DIRECTIONAL: the shell wins over `.env` (SPEC-001 §3.1), so the message names where the key came from] | Fix the key at its source, restart |
 | Answer isn't valid JSON, or fails "Valid when" (§5) | Claude answered in an unexpected format. Please try again. | Send again |
 | 16 turns used up without an answer | Claude ran out of steps on this request. Please try again, or simplify the request. [DIRECTIONAL] | Send again |
 | No answer within 300 s | Claude took too long to answer. Please try again. [DIRECTIONAL] | Send again |
@@ -257,7 +258,7 @@ Tiers as in SPEC-001 §10. Most integration tests replace the real Claude run wi
 | AC-14 | Claude text containing `<script>` or `<img onerror>` shows as literal text. | manual |
 | AC-15 | The server logs never contain the transcript, prompt, brief or spec text. | integration |
 | AC-16 | With no third-party skills installed, every task completes, including `variants` (SPEC-005). | manual |
-| AC-17 | Every field name, enum value, numeric range and default in SPEC-002 §3.2–§3.5 appears in the director's format reference. | unit |
+| AC-17 | Every field name, enum value, numeric range and default in SPEC-002 §3.2–§3.5, and each craft rule in SPEC-002 §3.7, appears in the director's format reference. | unit |
 | AC-18 | The eight bundled skills are present, each with its `SKILL.md` and no `evals/`, and the MIT licence text ships beside them. | unit |
 | AC-19 | After **Edit prompt** or **Back to brief**, the last preview keeps playing, tagged "Preview v<version> (previous)". | manual |
 
@@ -315,4 +316,5 @@ Tiers as in SPEC-001 §10. Most integration tests replace the real Claude run wi
 | Date | Change |
 |---|---|
 | 2026-12-07 | Initial version |
+| 2026-12-07 | Revised after re-review: setup 503s are notices; rejected-key message names the key's source; AC-17 covers the craft rules |
 | 2026-12-07 | Revised after spec review: isolation and read limit, pre-run 503s, project lock, bundled skills, "(previous)" tag, tests that observe the real integration; dropped the untested 1 s status target |

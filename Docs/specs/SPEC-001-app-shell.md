@@ -102,8 +102,9 @@ While a Claude task (SPEC-003, SPEC-005) or a video save (SPEC-004) is in progre
 
 | While locked | Controls |
 |---|---|
-| Disabled | Every control that changes the project: the chat text box and **Send**, the prompt text box (read-only), and every stage button (**Brief looks right — write the final prompt**, **Approve & render preview**, **Back to brief**, **Edit prompt**, **Approve & save video**, **Make Veo / Kling / Runway prompts**, **Keep editing**) |
+| Disabled | Every control that changes the project: the chat text box and **Send**, the prompt text box (read-only), and every stage button (**Brief looks right — write the final prompt**, **Approve & render preview**, **Back to brief**, **Edit prompt**, **Approve & save video**, **Make Veo / Kling / Runway prompts**) |
 | Still enabled | **Copy** buttons, scrolling, the variants section's open/close, and the player controls (SPEC-004 disables the player controls while recording) |
+| On the "Saved to" screen | After a video save finishes (SPEC-004 step 9), the project stays locked at stage `export`. Only **Keep editing** and **Open folder** are enabled besides the above. **Keep editing** ends the lock. |
 | Enabled as an escape | **Start over**. Confirming it cancels the work in progress and unlocks the project: a running Claude task is stopped (SPEC-003 BR-FLOW-9), and a recording or upload is abandoned (SPEC-004) |
 
 A result that arrives for work cancelled by Start over is discarded, never applied to the new project (BR-SHELL-14).
@@ -147,7 +148,7 @@ The README covers:
 | BR-SHELL-9 | UI transitions MUST respect the OS reduced-motion setting. The animation preview itself is exempt. | `Docs/SPEC.md` §10 |
 | BR-SHELL-10 | A saved project-state document MUST be either the previous complete document or the new complete one, never a partial write. | [DIRECTIONAL] a half-written file would lose the whole project; nothing in `Docs/SPEC.md` covers it |
 | BR-SHELL-11 | The app MUST work in current Chrome and Edge on Windows, and current Chrome and Safari on macOS. | `Docs/SPEC.md` §11 AC 10 |
-| BR-SHELL-12 | The only Claude credential MUST be `ANTHROPIC_API_KEY`, from the shell environment or `.env`. A saved Claude login (subscription or Console sign-in) on the machine MUST never be used. With no key, Claude actions are refused (SPEC-003 §5). | User, 2026-12-07 (Decision Log) |
+| BR-SHELL-12 | The only Claude credential MUST be `ANTHROPIC_API_KEY`, from the shell environment or `.env`. A saved Claude login (subscription or Console sign-in) on the machine MUST never be used. The Claude integration's process MUST receive no other credential, provider or endpoint setting, whatever the user's shell has (for example an auth token, a different base URL, or a cloud-provider switch). With no key, Claude actions are refused (SPEC-003 §5). | User, 2026-12-07 (Decision Log) |
 | BR-SHELL-13 | While the project is locked (§3.4.1), no control other than Start over MAY change the project. | Review finding, 2026-12-07 (Decision Log) |
 | BR-SHELL-14 | A result from work cancelled by Start over MUST NOT be applied. | Review finding, 2026-12-07 (Decision Log) |
 | BR-SHELL-15 | Notices (§3.5) MUST NOT be saved in `messages`. | Review finding, 2026-12-07 (Decision Log) |
@@ -213,7 +214,7 @@ Returns the app page. Responses are never cached (`Docs/SPEC.md` §4.2). The pag
 | Saved document has missing, wrong-typed or inconsistent fields | Loaded with the fallbacks of §3.3 | — |
 | Start over while a task or save is in progress | The work is cancelled; any late result is discarded (§3.4.1) | — |
 | Two tabs open on the same project | Each saves its whole document; the last save wins. Not merged. [DIRECTIONAL] | Use one tab |
-| Same `PUT` sent twice | Idempotent (§5) | — |
+| Same `PUT` sent twice | Last write wins; the revision goes up by one each time (§5) | — |
 | Another website calls the API | Refused with 403 (BR-SHELL-4) | — |
 | Browser can't open automatically | The URL is printed in the terminal; the user opens it by hand | — |
 | Volume | One project; a document up to 25 MB; chat log not paginated (SPEC-003 sends only the last 20 messages to Claude) | — |
@@ -262,6 +263,7 @@ Every setting can come from the shell environment or `.env`; the shell wins (§3
 |---|---|---|
 | Server started | info | url, output folder |
 | API key missing | warn | — |
+| API key found | info | source (`shell` or `.env`); never the value |
 | State file unreadable | warn | file path |
 | Request refused (BR-SHELL-4) | warn | method, path, host, origin |
 | Unhandled request error | error | method, path, message |
@@ -300,6 +302,8 @@ Tiers:
 | AC-21 | Setup and save-failure notices never appear in the saved `messages`. A failing save shows its notice once, not repeatedly. | unit |
 | AC-22 | Loading a document with a missing field, a wrong-typed field, stage `preview` with no spec, or stage `nonsense` gives the §3.3 fallbacks. | unit |
 | AC-23 | Each successful `PUT /api/state` returns a revision one higher than the last. | integration |
+| AC-24 | With an auth token, a different base URL and a cloud-provider switch set in the server's environment, the environment handed to the Claude integration (seen by the stand-in) contains none of them, only the app's key. | integration |
+| AC-25 | After a video save finishes, only **Keep editing**, **Open folder**, Copy, scrolling and the player are usable; **Keep editing** returns to `preview` and unlocks. | manual |
 
 ## 11. Open questions
 
@@ -331,6 +335,8 @@ None that block the build.
 | 2026-12-07 | Front-end logic may be split into separate static browser modules (was a single HTML file) | Lets `node:test` unit-test the renderer and parsing logic without a build step | BR-SHELL-6 |
 | 2026-12-07 | State fields named `messages` (`{role, text}`) and `version` (were `msgs` (`{r, t}`) and `ver` in `Docs/SPEC.md` §5.2) | They become persisted names in the saved file, and no code exists yet, so renaming is free now; the short forms were opaque | §3.3, SPEC-003…005 |
 | 2026-12-07 | API key only: the app never uses a saved Claude login; with no key, Claude actions are refused | User decision. A check of the Agent SDK showed that with no key it falls back to any saved Claude login, which would bill a different account without the user noticing | BR-SHELL-12, SPEC-003 §5 |
+| 2026-12-07 | Shell settings win over `.env`; the integration's process gets only the app's key and no other credential, provider or endpoint setting; the key's source is logged | Usual `.env` behavior. Re-review found that inherited shell variables could bill another account or send data elsewhere | §3.1, BR-SHELL-12, AC-18, AC-24 |
+| 2026-12-07 | The "Saved to" screen stays locked except Keep editing and Open folder | Re-review: the lock rules and SPEC-004's Keep editing contradicted each other | §3.4.1, AC-25 |
 | 2026-12-07 | Project lock covers every control that changes the project; Start over is the escape and discards late results | Spec review found that locking only the chat let edits race running tasks (stale variants, overwritten edits, a wrong export) | §3.4.1, BR-SHELL-13/14 |
 | 2026-12-07 | Setup and save-failure lines are notices, not saved messages | Spec review: a saved failure line triggers another save in a loop, and setup lines would pile up on reload | §3.5, BR-SHELL-15 |
 | 2026-12-07 | Each save gets a revision number | Lets a video save prove its files match what the user approved (SPEC-004) | §3.3, §5 |
@@ -343,4 +349,5 @@ None that block the build.
 | Date | Change |
 |---|---|
 | 2026-12-07 | Initial version |
+| 2026-12-07 | Revised after re-review: "Saved to" screen lock, environment stripping, key source logged, stale idempotency row fixed |
 | 2026-12-07 | Revised after spec review: project lock, notices, load fallbacks, revisions, key precedence, UI fonts, test overrides; dropped the untestable 2 s page-ready target |

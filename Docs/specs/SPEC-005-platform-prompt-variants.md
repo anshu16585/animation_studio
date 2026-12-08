@@ -84,11 +84,11 @@ Tiers as in SPEC-001 §10.
 | AC-1 | **Make Veo / Kling / Runway prompts** shows three labelled prompts, each with a working **Copy** button. | manual |
 | AC-2 | A `variants` answer missing one of the three, or with an empty one, produces the format error and leaves existing variants unchanged. | unit |
 | AC-3 | Applying `revise`, `edit-prompt`, `write-prompt` or a hand edit that changes the prompt text clears `variants`; one that returns identical text keeps them. | unit |
-| AC-8 | While `variants` runs, the prompt text box and **Edit prompt** are disabled, so the stored variants always match the prompt they were made from. | manual |
 | AC-4 | Generating variants leaves the prompt, spec and `version` unchanged. | unit |
 | AC-5 | The saved variants file has the three sections in order Veo, Kling, Runway, each headed by the tool name. | unit |
 | AC-6 | Each variant keeps the approved story, scene timings and palette hex values. Checked on one sample project. | manual |
 | AC-7 | With no third-party skills installed, `variants` still completes (BR-VARIANTS-4; same run as SPEC-003 AC-16). | manual |
+| AC-8 | While `variants` runs in stage 3, chat **Send** and **Edit prompt** are disabled, so the stored variants always match the prompt they were made from. | manual |
 
 ## 12. References
 
