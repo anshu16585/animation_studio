@@ -357,10 +357,10 @@ Backend is a framework-free Node HTTP server under `server/`. Frontend is static
 ### Phase 2: Frontend — 3 SP
 
 **Sub-phase 2a — Layout, theme, fonts, Start over**
-- [ ] `public/index.html`, `public/css/app.css`: header + tracker, chat/monitor 5:7, stacking below 900 px, light/dark, 44 px controls, focus rings, reduced motion (§3.4, BR-SHELL-9)
-- [ ] Google Fonts link for Archivo, Inter, Fredoka, Caveat (§3.4)
-- [ ] `public/js/app.js` shell: chat log rendering as text only, Enter/Shift+Enter, Start over two-click confirm (§3.4)
-- **Gate:** verify green; AC-9 and AC-11 walked through manually · commit: —
+- [x] `public/index.html`, `public/css/app.css`: header + tracker, chat/monitor 5:7, stacking below 900 px, light/dark, 44 px controls, focus rings, reduced motion (§3.4, BR-SHELL-9)
+- [x] Google Fonts link for Archivo, Inter, Fredoka, Caveat (§3.4)
+- [x] `public/js/app.js` shell: chat log rendering as text only, Enter/Shift+Enter, Start over two-click confirm (§3.4)
+- **Gate:** verify green; AC-9 and AC-11 walked through manually · commit: 7c5a879
 
 **Sub-phase 2b — Project store in the page**
 - [ ] `public/js/lib/project.js` (pure): empty project, load fallbacks and stage prerequisites (§3.3), export → preview, notice filtering (BR-SHELL-15)
