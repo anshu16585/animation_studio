@@ -51,7 +51,7 @@ test('the integration environment carries only the app key, system basics and pr
   const env = claudeEnv({ apiKey: 'sk-app', claudeConfigDir: '/data/claude-config' }, shell);
   assert.equal(env.ANTHROPIC_API_KEY, 'sk-app');
   assert.equal(env.CLAUDE_CONFIG_DIR, '/data/claude-config');
-  for (const k of ['DISABLE_TELEMETRY', 'DISABLE_ERROR_REPORTING', 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC']) assert.equal(env[k], '1', k);
+  for (const k of ['DISABLE_TELEMETRY', 'DISABLE_ERROR_REPORTING', 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', 'CLAUDE_CODE_DISABLE_BUNDLED_SKILLS']) assert.equal(env[k], '1', k);
   for (const k of ['ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'HTTPS_PROXY', 'SECRET_THING']) {
     assert.equal(env[k], undefined, k);
   }

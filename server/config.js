@@ -87,6 +87,8 @@ export function claudeEnv(config, base = process.env) {
     DISABLE_ERROR_REPORTING: '1',
     DISABLE_AUTOUPDATER: '1',
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+    // The integration's own bundled skills aren't the app's (SPEC-003 BR-FLOW-1).
+    CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: '1',
     CLAUDE_AGENT_SDK_CLIENT_APP: 'animation-studio/1.0.0',
   };
 }

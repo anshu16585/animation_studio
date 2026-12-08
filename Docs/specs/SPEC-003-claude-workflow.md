@@ -302,7 +302,7 @@ The server runs Claude through the Agent SDK; the page streams events. Isolation
 - empty settings sources
 - an app-owned config folder under `data/`
 - an explicit skill list
-- the SPEC-001 allow-listed environment
+- the SPEC-001 allow-listed environment, with the integration's bundled skills switched off (`CLAUDE_CODE_DISABLE_BUNDLED_SKILLS`; found during implementation, 2026-12-07: without it the start-up report lists 14 bundled skills, hidden only by the skill filter)
 - `persistSession: false`
 - a pre-tool hook that refuses `Read` outside `studio-skills/`
 - `cwd` = `studio-skills/`
@@ -312,11 +312,11 @@ Needs SPEC-001 and SPEC-002.
 ### Phase 1: Backend — 5 SP
 
 **Sub-phase 1a — App skills folder**
-- [ ] `studio-skills/.claude-plugin/plugin.json` (plugin `studio`)
-- [ ] `studio-skills/skills/animation-director/SKILL.md` (§3.2: role, skill table, task contracts of §5 and SPEC-005 §5) and `references/spec-format.md` (SPEC-002 §3.2–§3.5, §3.7)
-- [ ] Copy the eight third-party skills (`SKILL.md` + `references/`, no `evals/`) and `studio-skills/THIRD-PARTY-LICENSES.md` with the MIT text
-- [ ] Unit tests AC-17, AC-18
-- **Gate:** AC-17, AC-18 green · commit: —
+- [x] `studio-skills/.claude-plugin/plugin.json` (plugin `studio`)
+- [x] `studio-skills/skills/animation-director/SKILL.md` (§3.2: role, skill table, task contracts of §5 and SPEC-005 §5) and `references/spec-format.md` (SPEC-002 §3.2–§3.5, §3.7)
+- [x] Copy the eight third-party skills (`SKILL.md` + `references/`, no `evals/`) and `studio-skills/THIRD-PARTY-LICENSES.md` with the MIT text
+- [x] Unit tests AC-17, AC-18
+- **Gate:** AC-17, AC-18 green · commit: 0115a40
 
 **Sub-phase 1b — Task runner**
 - [ ] `server/claude.js`: lazy SDK import, 503s for missing integration or key (§5), one task at a time (BR-FLOW-8), 300 s / override timeout, 16 turns, abort on client disconnect or Start over (BR-FLOW-9), event stream with 15 s keep-alive, status from `Skill` tool use with the `studio:` prefix removed, friendly error mapping (§6), log events without content (§9)

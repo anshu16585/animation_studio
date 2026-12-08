@@ -55,3 +55,17 @@ export function call(port, { method = 'GET', path = '/', headers = {}, body } = 
     req.end();
   });
 }
+
+export const FAKE_CLAUDE = new URL('../fakes/fake-claude.mjs', import.meta.url).pathname;
+
+/** Parses an event-stream body into its events. */
+export function parseEvents(text) {
+  return text.split('\n\n').map((chunk) => chunk.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n'))
+    .filter(Boolean).map((d) => JSON.parse(d));
+}
+
+/** Runs a Claude task against a test server and returns its status and events. */
+export async function runTask(port, task, data) {
+  const r = await call(port, { method: 'POST', path: '/api/claude', headers: { 'content-type': 'application/json' }, body: { task, data } });
+  return { ...r, events: r.status === 200 ? parseEvents(r.text) : [] };
+}

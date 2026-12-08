@@ -6,6 +6,7 @@ import { loadConfig, ConfigError } from './config.js';
 import { createRouter, sendJson } from './http.js';
 import { log } from './log.js';
 import { createStateStore, registerStateRoutes } from './state.js';
+import { registerClaudeRoutes } from './claude.js';
 
 /** Whether the Claude integration is installed, without loading it. */
 export function defaultSdkInstalled() {
@@ -35,6 +36,7 @@ export function createApp(config, { sdkInstalled = defaultSdkInstalled } = {}) {
   });
 
   registerStateRoutes(router, ctx.state);
+  ctx.claude = registerClaudeRoutes(router, ctx);
 
   const server = createServer((req, res) => router.handle(req, res));
   return { server, router, ctx };
