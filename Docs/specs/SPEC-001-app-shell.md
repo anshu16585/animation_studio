@@ -339,14 +339,14 @@ Backend is a framework-free Node HTTP server under `server/`. Frontend is static
 - **Gate:** `npm run verify` green; AC-13, AC-15 green; the converter test seen red with the binary path broken · commit: e510595
 
 **Sub-phase 1b — Config, server, origin guard, health, static files**
-- [ ] `server/config.js`: settings from shell then `.env` (§3.1), `PORT` validation, test-only overrides (§9), key source (`shell`/`.env`)
-- [ ] `server/config.js` `claudeEnv()`: allow-list environment for the integration: the key, `PATH`, `HOME`/`USERPROFILE`, temp dirs, the app's own config dir, telemetry/error-reporting/non-essential traffic off; nothing else (BR-SHELL-7, BR-SHELL-12)
-- [ ] `server/http.js`: router, `{error}` shape, Host/Origin guard on `/api/` (BR-SHELL-4), static serving with `no-store`, 404s
-- [ ] `server/main.js` + `server.js` entry: Node ≥22 check before any import (BR-SHELL-1), bind `127.0.0.1` (BR-SHELL-2), startup log lines (§9), optional browser open, port-in-use/invalid exits
-- [ ] `GET /api/health` (§5), with the integration probed lazily so a missing install never stops the page (BR-SHELL-3)
-- [ ] `tests/helpers/server.js` starts the real server on a free port with temp `STUDIO_DATA_DIR`/`STUDIO_OUTPUT_DIR`
-- [ ] Integration tests: AC-2, AC-6, AC-7, AC-18; unit test for `claudeEnv()` contents
-- **Gate:** AC-2, AC-6, AC-7, AC-18 green · commit: —
+- [x] `server/config.js`: settings from shell then `.env` (§3.1), `PORT` validation, test-only overrides (§9), key source (`shell`/`.env`)
+- [x] `server/config.js` `claudeEnv()`: allow-list environment for the integration: the key, `PATH`, `HOME`/`USERPROFILE`, temp dirs, the app's own config dir, telemetry/error-reporting/non-essential traffic off; nothing else (BR-SHELL-7, BR-SHELL-12)
+- [x] `server/http.js`: router, `{error}` shape, Host/Origin guard on `/api/` (BR-SHELL-4), static serving with `no-store`, 404s
+- [x] `server/main.js` + `server.js` entry: Node ≥22 check before any import (BR-SHELL-1), bind `127.0.0.1` (BR-SHELL-2), startup log lines (§9), optional browser open, port-in-use/invalid exits
+- [x] `GET /api/health` (§5), with the integration probed lazily so a missing install never stops the page (BR-SHELL-3)
+- [x] `tests/helpers/server.js` starts the real server on a free port with temp `STUDIO_DATA_DIR`/`STUDIO_OUTPUT_DIR`
+- [x] Integration tests: AC-2, AC-6, AC-7, AC-18; unit test for `claudeEnv()` contents
+- **Gate:** AC-2, AC-6, AC-7, AC-18 green · commit: 01a40d1
 
 **Sub-phase 1c — Project state store**
 - [ ] `server/state.js`: read (`{}` when missing or unreadable, warn), atomic write via temp file + rename (BR-SHELL-10), revision counter, `snapshot()` of the current document and revision for SPEC-004

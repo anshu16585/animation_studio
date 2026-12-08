@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { loadConfig, ConfigError } from './config.js';
 import { createRouter, sendJson } from './http.js';
 import { log } from './log.js';
+import { createStateStore, registerStateRoutes } from './state.js';
 
 /** Whether the Claude integration is installed, without loading it. */
 export function defaultSdkInstalled() {
@@ -21,12 +22,19 @@ export function defaultSdkInstalled() {
  * Returns { server, router, ctx }; call `listen(server, port)` to start it.
  */
 export function createApp(config, { sdkInstalled = defaultSdkInstalled } = {}) {
-  const ctx = { config, port: config.port, sdkInstalled: () => Boolean(config.fakeClaude) || sdkInstalled() };
+  const ctx = {
+    config,
+    port: config.port,
+    sdkInstalled: () => Boolean(config.fakeClaude) || sdkInstalled(),
+    state: createStateStore(config.dataDir),
+  };
   const router = createRouter({ staticDir: join(config.root, 'public'), getPort: () => ctx.port });
 
   router.route('GET', '/api/health', (req, res) => {
     sendJson(res, 200, { sdk: ctx.sdkInstalled(), apiKey: Boolean(config.apiKey), output: config.outputDir });
   });
+
+  registerStateRoutes(router, ctx.state);
 
   const server = createServer((req, res) => router.handle(req, res));
   return { server, router, ctx };
