@@ -332,11 +332,11 @@ Backend is a framework-free Node HTTP server under `server/`. Frontend is static
 ### Phase 1: Backend — 3 SP
 
 **Sub-phase 1a — Scaffold and verify gate**
-- [ ] `package.json`: `"type": "module"`, `engines.node >=22`, exact-pinned `@anthropic-ai/claude-agent-sdk` 0.3.337 and `ffmpeg-static` 5.3.0, no devDependencies; scripts `start`, `verify` (BR-SHELL-5)
-- [ ] `scripts/check-syntax.mjs` runs `node --check` on every `.js`/`.mjs`; `verify` = syntax check + `node --test tests/` (SPEC-001 §10 tiers)
-- [ ] `.gitignore` adds nothing new beyond BR-SHELL-8; `.env.example` lists the four §9 keys
-- [ ] `tests/unit/project.test.js`: manifest deps (AC-13), ignore list (AC-15), bundled converter present and lists libx264 (precondition for SPEC-004; fails, never skips)
-- **Gate:** `npm run verify` green; AC-13, AC-15 green; the converter test seen red with the binary path broken · commit: —
+- [x] `package.json`: `"type": "module"`, `engines.node >=22`, exact-pinned `@anthropic-ai/claude-agent-sdk` 0.3.337 and `ffmpeg-static` 5.3.0, no devDependencies; scripts `start`, `verify` (BR-SHELL-5)
+- [x] `scripts/check-syntax.mjs` runs `node --check` on every `.js`/`.mjs`; `verify` = syntax check + `node --test tests/` (SPEC-001 §10 tiers)
+- [x] `.gitignore` adds nothing new beyond BR-SHELL-8; `.env.example` lists the four §9 keys
+- [x] `tests/unit/project.test.js`: manifest deps (AC-13), ignore list (AC-15), bundled converter present and lists libx264 (precondition for SPEC-004; fails, never skips)
+- **Gate:** `npm run verify` green; AC-13, AC-15 green; the converter test seen red with the binary path broken · commit: e510595
 
 **Sub-phase 1b — Config, server, origin guard, health, static files**
 - [ ] `server/config.js`: settings from shell then `.env` (§3.1), `PORT` validation, test-only overrides (§9), key source (`shell`/`.env`)
