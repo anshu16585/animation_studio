@@ -6,13 +6,22 @@ import { createLock } from './lib/lock.js';
 import { applyLock } from './controls.js';
 import { createPlayer } from './player.js';
 import { ask } from './ask.js';
-import { applyDone, applyError } from './lib/apply.js';
+import { applyDone, applyError, promptPatch } from './lib/apply.js';
+import { createPanels } from './panels.js';
 import { buildTranscript } from './lib/transcript.js';
 
 const store = createStore();
 const lock = createLock();
 const player = createPlayer({ canvas: $('#canvas'), playBtn: $('#play-btn'), scrubber: $('#scrubber'), timeEl: $('#time') });
 const view = { thinking: null, ready: false };
+
+const panels = createPanels($('#stage-panel'), {
+  writePrompt: () => { const p = store.project; runTask('write-prompt', { brief: p.brief, transcript: buildTranscript(p.messages) }); },
+  approvePrompt: () => { const p = store.project; runTask('spec', { prompt: p.prompt, brief: p.brief }); },
+  backToBrief: () => store.update({ stage: 'brief' }),
+  editPrompt: () => store.update({ stage: 'prompt' }),
+  editPromptText: (text) => store.update((p) => promptPatch(p, text)),
+});
 
 function statusTag(p) {
   if (!p.spec) return 'Sample preview';
@@ -26,6 +35,7 @@ function render() {
   $('#monitor-title').textContent = p.brief?.title || 'Untitled';
   player.setSpec(p.spec);
   $('#status-tag').textContent = statusTag(p);
+  panels.render(p, view);
   applyLock(lock.state);
 }
 

@@ -3,7 +3,7 @@ import { isEnabled } from './lib/lock.js';
 /** Enables or disables every element marked data-control according to the lock state. */
 export function applyLock(state, root = document) {
   for (const node of root.querySelectorAll('[data-control]')) {
-    const on = isEnabled(node.dataset.control, state);
+    const on = isEnabled(node.dataset.control, state) && node.dataset.off !== '1';
     if (node.tagName === 'TEXTAREA' && node.dataset.control === 'promptText') node.readOnly = !on;
     else node.disabled = !on;
   }

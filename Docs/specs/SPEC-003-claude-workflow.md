@@ -334,10 +334,10 @@ Needs SPEC-001 and SPEC-002.
 ### Phase 2: Frontend — 5 SP
 
 **Sub-phase 2a — Event-stream client and applying results**
-- [ ] `public/js/ask.js`: POST + stream reader, status → thinking bubble, `done`/`error`, abort hook registered with the SPEC-001 lock; results applied only if the epoch is unchanged
-- [ ] `public/js/lib/apply.js` (pure): applies each task's result to the project; leaves it unchanged on error (BR-FLOW-7)
-- [ ] Unit test AC-12; manual SPEC-001 AC-19
-- **Gate:** AC-12 green · commit: —
+- [x] `public/js/ask.js`: POST + stream reader, status → thinking bubble, `done`/`error`, abort hook registered with the SPEC-001 lock; results applied only if the epoch is unchanged
+- [x] `public/js/lib/apply.js` (pure): applies each task's result to the project; leaves it unchanged on error (BR-FLOW-7)
+- [x] Unit test AC-12; manual SPEC-001 AC-19
+- **Gate:** AC-12 green · commit: 51a1925
 
 **Sub-phase 2b — Stage panels 1–3**
 - [ ] Brief card, prompt editor, preview panel and buttons, version tag and "(previous)" tag (§3.3), text-only rendering (BR-FLOW-6)
