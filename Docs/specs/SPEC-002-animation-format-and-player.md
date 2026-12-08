@@ -274,9 +274,9 @@ All format logic is pure ES modules in `public/js/lib/anim/`, imported by the br
 ### Phase 1: Backend (pure format logic) — 3 SP
 
 **Sub-phase 1a — Normalisation and defaults**
-- [ ] `public/js/lib/anim/normalize.js`: aspect/frame size (§3.1), duration clamp, `bg`, camera defaults, per-layer defaults, clamps and ignore rules (§3.2, §6, BR-PLAYER-3)
-- [ ] Unit tests AC-6, AC-13
-- **Gate:** AC-6, AC-13 green · commit: —
+- [x] `public/js/lib/anim/normalize.js`: aspect/frame size (§3.1), duration clamp, `bg`, camera defaults, per-layer defaults, clamps and ignore rules (§3.2, §6, BR-PLAYER-3)
+- [x] Unit tests AC-6, AC-13
+- **Gate:** AC-6, AC-13 green · commit: 514b644
 
 **Sub-phase 1b — Easing, frame computation, particles**
 - [ ] `public/js/lib/anim/easing.js` (§3.4); `public/js/lib/anim/frame.js`: keys with explicit-base rule, colour interpolation, loop, fades, type-on, camera (§3.3); seeded particles (§3.5, BR-PLAYER-2)
