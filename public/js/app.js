@@ -8,6 +8,9 @@ import { createPlayer } from './player.js';
 import { ask } from './ask.js';
 import { applyDone, applyError, promptPatch } from './lib/apply.js';
 import { createPanels } from './panels.js';
+import { el } from './dom.js';
+import { copyText } from './controls.js';
+import { VARIANT_TOOLS } from './lib/variants.js';
 import { buildTranscript } from './lib/transcript.js';
 
 const store = createStore();
@@ -21,7 +24,27 @@ const panels = createPanels($('#stage-panel'), {
   backToBrief: () => store.update({ stage: 'brief' }),
   editPrompt: () => store.update({ stage: 'prompt' }),
   editPromptText: (text) => store.update((p) => promptPatch(p, text)),
+  previewActions: (p) => p.stage === 'preview' ? [
+    el('button', { type: 'button', class: 'btn teal', 'data-control': 'stage', onclick: makeVariants }, 'Make Veo / Kling / Runway prompts'),
+  ] : [],
+  previewExtras: (p) => (p.variants ? [variantsSection(p.variants)] : []),
+  extraKey: (p) => p.variants,
 });
+
+function makeVariants() {
+  const p = store.project;
+  runTask('variants', { prompt: p.prompt, brief: p.brief });
+}
+
+/** The three prompts in a collapsible section, opened, each with its own Copy button (SPEC-005 §3). */
+function variantsSection(variants) {
+  return el('details', { class: 'variants', open: true },
+    el('summary', { 'data-control': 'toggle' }, 'Prompts for Veo, Kling and Runway'),
+    VARIANT_TOOLS.map(([key, name]) => {
+      const copy = el('button', { type: 'button', class: 'btn', 'data-control': 'copy', onclick: () => copyText(variants[key], copy) }, `Copy ${name} prompt`);
+      return el('div', { class: 'variant' }, el('h3', {}, name), el('pre', {}, variants[key]), copy);
+    }));
+}
 
 function statusTag(p) {
   if (!p.spec) return 'Sample preview';

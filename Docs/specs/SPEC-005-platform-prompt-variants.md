@@ -125,10 +125,10 @@ Small add-on to SPEC-003. Needs SPEC-003 complete.
 ### Phase 1: Backend — 1 SP
 
 **Sub-phase 1a — Variants contract and saved file format**
-- [ ] `variants` task entry in `server/tasks.js` (inputs, "Valid when")
-- [ ] `public/js/lib/variants.js`: file formatter (§3), clearing rule on prompt text change (BR-VARIANTS-2)
-- [ ] Unit tests AC-2, AC-5
-- **Gate:** AC-2, AC-5 green · commit: —
+- [x] `variants` task entry in `server/tasks.js` (inputs, "Valid when")
+- [x] `public/js/lib/variants.js`: file formatter (§3), clearing rule on prompt text change (BR-VARIANTS-2)
+- [x] Unit tests AC-2, AC-5
+- **Gate:** AC-2, AC-5 green · commit: 2e3e534
 
 ### Phase 2: Frontend — 2 SP
 
