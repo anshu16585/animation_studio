@@ -1,9 +1,7 @@
 // How each task's result changes the project (SPEC-003 §3.3, SPEC-005 §3). Pure: returns a patch.
+import { promptPatch } from './variants.js';
 
-/** Variants describe one prompt text; any change to it clears them (SPEC-005 BR-VARIANTS-2). */
-export function promptPatch(project, prompt) {
-  return prompt === project.prompt ? { prompt } : { prompt, variants: null };
-}
+export { promptPatch };
 
 const say = (project, text) => ({ messages: [...project.messages, { role: 'claude', text }] });
 

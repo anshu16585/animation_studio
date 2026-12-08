@@ -340,9 +340,9 @@ Needs SPEC-001 and SPEC-002.
 - **Gate:** AC-12 green · commit: 51a1925
 
 **Sub-phase 2b — Stage panels 1–3**
-- [ ] Brief card, prompt editor, preview panel and buttons, version tag and "(previous)" tag (§3.3), text-only rendering (BR-FLOW-6)
-- [ ] Manual AC-1, AC-2b (sentinels in repo-root `CLAUDE.md`, a repo-root `AGENTS.md`, and the user's setup; asking it to read `.env` is refused), AC-9, AC-10, AC-11, AC-14, AC-19; SPEC-001 AC-16
-- **Gate:** verify green; manual criteria walked with a real key · commit: —
+- [x] Brief card, prompt editor, preview panel and buttons, version tag and "(previous)" tag (§3.3), text-only rendering (BR-FLOW-6)
+- [x] Manual AC-1, AC-2b (sentinels in repo-root `CLAUDE.md`, a repo-root `AGENTS.md`, and the user's setup; asking it to read `.env` is refused), AC-9, AC-10, AC-11, AC-14, AC-19; SPEC-001 AC-16
+- **Gate:** verify green; manual criteria walked with a real key · commit: 703bdd2
 
 ### Phase 3: Data migration — none
 
