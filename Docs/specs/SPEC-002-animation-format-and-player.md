@@ -287,10 +287,10 @@ All format logic is pure ES modules in `public/js/lib/anim/`, imported by the br
 ### Phase 2: Frontend — 3 SP
 
 **Sub-phase 2a — Drawing, player, sample preview**
-- [ ] `public/js/anim/draw.js`: draws computed states on a canvas, per-layer try/catch (BR-PLAYER-3), font fallback (BR-PLAYER-6), unit scaling to the short side
-- [ ] `public/js/player.js`: play/pause, scrubber, time, loop, restart on new spec, sample with "Sample preview" tag, 62 vh fit (§3.6)
-- [ ] Manual AC-8, AC-9, AC-10, AC-12; SPEC-001 AC-1 and AC-8 restore
-- **Gate:** verify green; manual criteria walked · commit: —
+- [x] `public/js/anim/draw.js`: draws computed states on a canvas, per-layer try/catch (BR-PLAYER-3), font fallback (BR-PLAYER-6), unit scaling to the short side
+- [x] `public/js/player.js`: play/pause, scrubber, time, loop, restart on new spec, sample with "Sample preview" tag, 62 vh fit (§3.6)
+- [x] Manual AC-8, AC-9, AC-10, AC-12; SPEC-001 AC-1 and AC-8 restore
+- **Gate:** verify green; manual criteria walked · commit: f226cf2
 
 **Sub-phase 2b — Frame-rate check**
 - [ ] A 60-layer, 400-particle stress spec under `tests/fixtures/` for the manual AC-11 run
