@@ -279,10 +279,10 @@ All format logic is pure ES modules in `public/js/lib/anim/`, imported by the br
 - **Gate:** AC-6, AC-13 green · commit: 514b644
 
 **Sub-phase 1b — Easing, frame computation, particles**
-- [ ] `public/js/lib/anim/easing.js` (§3.4); `public/js/lib/anim/frame.js`: keys with explicit-base rule, colour interpolation, loop, fades, type-on, camera (§3.3); seeded particles (§3.5, BR-PLAYER-2)
-- [ ] `public/js/lib/anim/sample.js`: the §13 sample spec
-- [ ] Unit tests AC-1 (the §13 table), AC-2, AC-3, AC-4, AC-5, AC-7
-- **Gate:** AC-1–AC-5, AC-7 green · commit: —
+- [x] `public/js/lib/anim/easing.js` (§3.4); `public/js/lib/anim/frame.js`: keys with explicit-base rule, colour interpolation, loop, fades, type-on, camera (§3.3); seeded particles (§3.5, BR-PLAYER-2)
+- [x] `public/js/lib/anim/sample.js`: the §13 sample spec
+- [x] Unit tests AC-1 (the §13 table), AC-2, AC-3, AC-4, AC-5, AC-7
+- **Gate:** AC-1–AC-5, AC-7 green · commit: 2b8d130
 
 ### Phase 2: Frontend — 3 SP
 

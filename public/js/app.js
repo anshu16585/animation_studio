@@ -4,15 +4,19 @@ import { createStore } from './lib/store.js';
 import { MSG } from './lib/messages.js';
 import { createLock } from './lib/lock.js';
 import { applyLock } from './controls.js';
+import { createPlayer } from './player.js';
 
 const store = createStore();
 const lock = createLock();
+const player = createPlayer({ canvas: $('#canvas'), playBtn: $('#play-btn'), scrubber: $('#scrubber'), timeEl: $('#time') });
 
 function render() {
   const p = store.project;
   renderTracker(p.stage);
   renderChat({ messages: p.messages, notices: store.notices, thinking: null });
   $('#monitor-title').textContent = p.brief?.title || 'Untitled';
+  player.setSpec(p.spec);
+  $('#status-tag').textContent = p.spec ? 'Preview' : 'Sample preview';
   applyLock(lock.state);
 }
 
