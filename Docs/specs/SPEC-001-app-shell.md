@@ -376,10 +376,10 @@ Backend is a framework-free Node HTTP server under `server/`. Frontend is static
 - **Gate:** AC-20 green · commit: 4602c6f
 
 **Sub-phase 2d — Launchers and README**
-- [ ] `start-windows.bat`, `start-mac.command` (install on first run, then start), `.vscode/launch.json` "Run Animation Studio"
-- [ ] `README.md` per §3.7, including where the app's skills live (`studio-skills/`) and the cost note
-- [ ] Manual: AC-3, AC-12
-- **Gate:** verify green; AC-3, AC-12 walked through · commit: —
+- [x] `start-windows.bat`, `start-mac.command` (install on first run, then start), `.vscode/launch.json` "Run Animation Studio"
+- [x] `README.md` per §3.7, including where the app's skills live (`studio-skills/`) and the cost note
+- [x] Manual: AC-3, AC-12
+- **Gate:** verify green; AC-3, AC-12 walked through · commit: a8665d3
 
 ### Phase 3: Data migration — none
 
