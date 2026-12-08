@@ -133,9 +133,9 @@ Small add-on to SPEC-003. Needs SPEC-003 complete.
 ### Phase 2: Frontend — 2 SP
 
 **Sub-phase 2a — Button, panel, clearing**
-- [ ] Stage-3 button, collapsible section with three Copy buttons, regenerate; clearing wired into `apply.js` (BR-VARIANTS-2, -3)
-- [ ] Unit tests AC-3, AC-4; manual AC-1, AC-6, AC-7, AC-8; SPEC-003 AC-16
-- **Gate:** AC-3, AC-4 green; manual criteria walked · commit: —
+- [x] Stage-3 button, collapsible section with three Copy buttons, regenerate; clearing wired into `apply.js` (BR-VARIANTS-2, -3)
+- [x] Unit tests AC-3, AC-4; manual AC-1, AC-6, AC-7, AC-8; SPEC-003 AC-16
+- **Gate:** AC-3, AC-4 green; manual criteria walked · commit: 11ede2d
 
 ### Phase 3: Data migration — none
 

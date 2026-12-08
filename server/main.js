@@ -7,6 +7,7 @@ import { createRouter, sendJson } from './http.js';
 import { log } from './log.js';
 import { createStateStore, registerStateRoutes } from './state.js';
 import { registerClaudeRoutes } from './claude.js';
+import { registerVideoRoutes } from './video.js';
 
 /** Whether the Claude integration is installed, without loading it. */
 export function defaultSdkInstalled() {
@@ -22,7 +23,7 @@ export function defaultSdkInstalled() {
  * Builds the HTTP server. `sdkInstalled` is replaceable so tests can simulate a missing install.
  * Returns { server, router, ctx }; call `listen(server, port)` to start it.
  */
-export function createApp(config, { sdkInstalled = defaultSdkInstalled } = {}) {
+export function createApp(config, { sdkInstalled = defaultSdkInstalled, openPath } = {}) {
   const ctx = {
     config,
     port: config.port,
@@ -37,6 +38,7 @@ export function createApp(config, { sdkInstalled = defaultSdkInstalled } = {}) {
 
   registerStateRoutes(router, ctx.state);
   ctx.claude = registerClaudeRoutes(router, ctx);
+  registerVideoRoutes(router, ctx, openPath ? { openPath } : {});
 
   const server = createServer((req, res) => router.handle(req, res));
   return { server, router, ctx };
