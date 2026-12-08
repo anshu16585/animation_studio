@@ -2,14 +2,18 @@ import { $ } from './dom.js';
 import { renderChat, renderTracker, wireChatInput, wireStartOver } from './chat.js';
 import { createStore } from './lib/store.js';
 import { MSG } from './lib/messages.js';
+import { createLock } from './lib/lock.js';
+import { applyLock } from './controls.js';
 
 const store = createStore();
+const lock = createLock();
 
 function render() {
   const p = store.project;
   renderTracker(p.stage);
   renderChat({ messages: p.messages, notices: store.notices, thinking: null });
   $('#monitor-title').textContent = p.brief?.title || 'Untitled';
+  applyLock(lock.state);
 }
 
 async function checkSetup() {
@@ -23,8 +27,9 @@ async function checkSetup() {
 }
 
 store.subscribe(render);
+lock.subscribe(render);
 wireChatInput(() => false);
-wireStartOver(() => store.reset());
+wireStartOver(() => { lock.cancel(); store.reset(); });
 render();
 await store.load().catch(() => store.showNotice('save-failed', MSG.saveFailed));
 await checkSetup();

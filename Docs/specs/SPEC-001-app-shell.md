@@ -363,10 +363,10 @@ Backend is a framework-free Node HTTP server under `server/`. Frontend is static
 - **Gate:** verify green; AC-9 and AC-11 walked through manually · commit: 7c5a879
 
 **Sub-phase 2b — Project store in the page**
-- [ ] `public/js/lib/project.js` (pure): empty project, load fallbacks and stage prerequisites (§3.3), export → preview, notice filtering (BR-SHELL-15)
-- [ ] `public/js/store.js`: load from `/api/state`, 300 ms debounced save, `saveNow()` returning the revision and holding other saves until released (SPEC-004 step 2), save-failure notice shown once (§3.5), setup notices from `/api/health` (§3.2)
-- [ ] Unit tests: AC-8 (export → preview), AC-21, AC-22
-- **Gate:** AC-8 (unit), AC-21, AC-22 green · commit: —
+- [x] `public/js/lib/project.js` (pure): empty project, load fallbacks and stage prerequisites (§3.3), export → preview, notice filtering (BR-SHELL-15)
+- [x] `public/js/store.js`: load from `/api/state`, 300 ms debounced save, `saveNow()` returning the revision and holding other saves until released (SPEC-004 step 2), save-failure notice shown once (§3.5), setup notices from `/api/health` (§3.2)
+- [x] Unit tests: AC-8 (export → preview), AC-21, AC-22
+- **Gate:** AC-8 (unit), AC-21, AC-22 green · commit: 0f19566
 
 **Sub-phase 2c — Project lock, discard counter, Copy, Saved-to screen states**
 - [ ] `public/js/lib/lock.js` (pure): lock state, which controls are enabled per state including the "Saved to" screen (§3.4.1), epoch counter so a result from a cancelled run is dropped (BR-SHELL-14)

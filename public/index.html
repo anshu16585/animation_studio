@@ -28,10 +28,10 @@
       <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
       <form class="chat-form" id="chat-form">
         <label class="visually-hidden" for="chat-input">Message</label>
-        <textarea id="chat-input" rows="3" placeholder="Describe your idea, however rough…"></textarea>
+        <textarea id="chat-input" data-control="chat" rows="3" placeholder="Describe your idea, however rough…"></textarea>
         <div class="chat-actions">
-          <button type="button" class="btn ghost" id="startover-btn">Start over</button>
-          <button type="submit" class="btn primary" id="send-btn">Send</button>
+          <button type="button" class="btn ghost" id="startover-btn" data-control="startOver">Start over</button>
+          <button type="submit" class="btn primary" id="send-btn" data-control="chat">Send</button>
         </div>
       </form>
     </section>
@@ -45,8 +45,8 @@
         <canvas id="canvas" width="1280" height="720" aria-label="Animation preview"></canvas>
       </div>
       <div class="transport">
-        <button type="button" class="btn icon" id="play-btn" aria-label="Pause">❚❚</button>
-        <input type="range" id="scrubber" min="0" max="1000" value="0" aria-label="Position">
+        <button type="button" class="btn icon" id="play-btn" data-control="player" aria-label="Pause">❚❚</button>
+        <input type="range" id="scrubber" data-control="player" min="0" max="1000" value="0" aria-label="Position">
         <span class="time" id="time">0.0 / 0.0 s</span>
       </div>
       <div class="stage-panel" id="stage-panel"></div>
