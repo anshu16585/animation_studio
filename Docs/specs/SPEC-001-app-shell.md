@@ -369,11 +369,11 @@ Backend is a framework-free Node HTTP server under `server/`. Frontend is static
 - **Gate:** AC-8 (unit), AC-21, AC-22 green · commit: 0f19566
 
 **Sub-phase 2c — Project lock, discard counter, Copy, Saved-to screen states**
-- [ ] `public/js/lib/lock.js` (pure): lock state, which controls are enabled per state including the "Saved to" screen (§3.4.1), epoch counter so a result from a cancelled run is dropped (BR-SHELL-14)
-- [ ] Wire the lock to every listed control; Start over cancels via the epoch and an abort hook other specs register
-- [ ] Copy buttons with "Copied" / manual-copy fallback (§3.6)
-- [ ] Unit test AC-20; manual AC-19 and AC-25 are walked once SPEC-003 2a and SPEC-004 2a exist
-- **Gate:** AC-20 green · commit: —
+- [x] `public/js/lib/lock.js` (pure): lock state, which controls are enabled per state including the "Saved to" screen (§3.4.1), epoch counter so a result from a cancelled run is dropped (BR-SHELL-14)
+- [x] Wire the lock to every listed control; Start over cancels via the epoch and an abort hook other specs register
+- [x] Copy buttons with "Copied" / manual-copy fallback (§3.6)
+- [x] Unit test AC-20; manual AC-19 and AC-25 are walked once SPEC-003 2a and SPEC-004 2a exist
+- **Gate:** AC-20 green · commit: 4602c6f
 
 **Sub-phase 2d — Launchers and README**
 - [ ] `start-windows.bat`, `start-mac.command` (install on first run, then start), `.vscode/launch.json` "Run Animation Studio"
