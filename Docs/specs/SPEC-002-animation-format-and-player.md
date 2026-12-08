@@ -293,8 +293,8 @@ All format logic is pure ES modules in `public/js/lib/anim/`, imported by the br
 - **Gate:** verify green; manual criteria walked · commit: f226cf2
 
 **Sub-phase 2b — Frame-rate check**
-- [ ] A 60-layer, 400-particle stress spec under `tests/fixtures/` for the manual AC-11 run
-- **Gate:** AC-11 measured in each listed browser · commit: —
+- [x] A 60-layer, 400-particle stress spec under `tests/fixtures/` for the manual AC-11 run
+- **Gate:** AC-11 measured in each listed browser · commit: 200eb51
 
 ### Phase 3: Data migration — none
 
