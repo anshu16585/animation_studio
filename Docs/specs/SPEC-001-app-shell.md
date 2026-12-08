@@ -349,10 +349,10 @@ Backend is a framework-free Node HTTP server under `server/`. Frontend is static
 - **Gate:** AC-2, AC-6, AC-7, AC-18 green · commit: 01a40d1
 
 **Sub-phase 1c — Project state store**
-- [ ] `server/state.js`: read (`{}` when missing or unreadable, warn), atomic write via temp file + rename (BR-SHELL-10), revision counter, `snapshot()` of the current document and revision for SPEC-004
-- [ ] `GET/PUT /api/state` with 25 MB cap, 400/413/500 (§5)
-- [ ] Integration tests: AC-4, AC-5, AC-10, AC-14 (write failure injected through a read-only temp dir), AC-23
-- **Gate:** AC-4, AC-5, AC-10, AC-14, AC-23 green · commit: —
+- [x] `server/state.js`: read (`{}` when missing or unreadable, warn), atomic write via temp file + rename (BR-SHELL-10), revision counter, `snapshot()` of the current document and revision for SPEC-004
+- [x] `GET/PUT /api/state` with 25 MB cap, 400/413/500 (§5)
+- [x] Integration tests: AC-4, AC-5, AC-10, AC-14 (write failure injected through a read-only temp dir), AC-23
+- **Gate:** AC-4, AC-5, AC-10, AC-14, AC-23 green · commit: cd09dee
 
 ### Phase 2: Frontend — 3 SP
 
