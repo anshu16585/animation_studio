@@ -319,11 +319,11 @@ Needs SPEC-001 and SPEC-002.
 - **Gate:** AC-17, AC-18 green · commit: 0115a40
 
 **Sub-phase 1b — Task runner**
-- [ ] `server/claude.js`: lazy SDK import, 503s for missing integration or key (§5), one task at a time (BR-FLOW-8), 300 s / override timeout, 16 turns, abort on client disconnect or Start over (BR-FLOW-9), event stream with 15 s keep-alive, status from `Skill` tool use with the `studio:` prefix removed, friendly error mapping (§6), log events without content (§9)
-- [ ] Isolation options as above; read guard as a pure function in `server/read-guard.js` (BR-FLOW-2)
-- [ ] `STUDIO_FAKE_CLAUDE` drop-in for the SDK's query: records options and env, yields scripted messages (`tests/fakes/fake-claude.mjs`)
-- [ ] Integration tests AC-2, AC-5, AC-6, AC-7, AC-8, AC-15, SPEC-001 AC-17 and AC-24; AC-3 with the real integration, aborted right after its start-up report; unit AC-3b
-- **Gate:** listed criteria green; no request to Anthropic during `npm run verify` · commit: —
+- [x] `server/claude.js`: lazy SDK import, 503s for missing integration or key (§5), one task at a time (BR-FLOW-8), 300 s / override timeout, 16 turns, abort on client disconnect or Start over (BR-FLOW-9), event stream with 15 s keep-alive, status from `Skill` tool use with the `studio:` prefix removed, friendly error mapping (§6), log events without content (§9)
+- [x] Isolation options as above; read guard as a pure function in `server/read-guard.js` (BR-FLOW-2)
+- [x] `STUDIO_FAKE_CLAUDE` drop-in for the SDK's query: records options and env, yields scripted messages (`tests/fakes/fake-claude.mjs`)
+- [x] Integration tests AC-2, AC-5, AC-6, AC-7, AC-8, AC-15, SPEC-001 AC-17 and AC-24; AC-3 with the real integration, aborted right after its start-up report; unit AC-3b
+- **Gate:** listed criteria green; no request to Anthropic during `npm run verify` · commit: a9753e9
 
 **Sub-phase 1c — Tasks and answers**
 - [ ] `server/tasks.js`: per-task prompt text, required inputs, "Valid when" checks (§5)
