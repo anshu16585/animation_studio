@@ -267,6 +267,41 @@ How the values come out:
 
 Values are rounded to 3 decimals.
 
+## 14. Implementation Plan
+
+All format logic is pure ES modules in `public/js/lib/anim/`, imported by the browser and by `node:test`. Drawing and the player are browser-only and proved manually. Needs SPEC-001 complete.
+
+### Phase 1: Backend (pure format logic) — 3 SP
+
+**Sub-phase 1a — Normalisation and defaults**
+- [ ] `public/js/lib/anim/normalize.js`: aspect/frame size (§3.1), duration clamp, `bg`, camera defaults, per-layer defaults, clamps and ignore rules (§3.2, §6, BR-PLAYER-3)
+- [ ] Unit tests AC-6, AC-13
+- **Gate:** AC-6, AC-13 green · commit: —
+
+**Sub-phase 1b — Easing, frame computation, particles**
+- [ ] `public/js/lib/anim/easing.js` (§3.4); `public/js/lib/anim/frame.js`: keys with explicit-base rule, colour interpolation, loop, fades, type-on, camera (§3.3); seeded particles (§3.5, BR-PLAYER-2)
+- [ ] `public/js/lib/anim/sample.js`: the §13 sample spec
+- [ ] Unit tests AC-1 (the §13 table), AC-2, AC-3, AC-4, AC-5, AC-7
+- **Gate:** AC-1–AC-5, AC-7 green · commit: —
+
+### Phase 2: Frontend — 3 SP
+
+**Sub-phase 2a — Drawing, player, sample preview**
+- [ ] `public/js/anim/draw.js`: draws computed states on a canvas, per-layer try/catch (BR-PLAYER-3), font fallback (BR-PLAYER-6), unit scaling to the short side
+- [ ] `public/js/player.js`: play/pause, scrubber, time, loop, restart on new spec, sample with "Sample preview" tag, 62 vh fit (§3.6)
+- [ ] Manual AC-8, AC-9, AC-10, AC-12; SPEC-001 AC-1 and AC-8 restore
+- **Gate:** verify green; manual criteria walked · commit: —
+
+**Sub-phase 2b — Frame-rate check**
+- [ ] A 60-layer, 400-particle stress spec under `tests/fixtures/` for the manual AC-11 run
+- **Gate:** AC-11 measured in each listed browser · commit: —
+
+### Phase 3: Data migration — none
+
+### Story total: 5 SP
+
+1a → 1b → 2a → 2b. BR-PLAYER-5 is proved by SPEC-004 AC-13; BR-PLAYER-4 by SPEC-003 AC-17.
+
 ## 15. Decision Log
 
 | Date | Decision | Rationale | Impact |
@@ -281,6 +316,7 @@ Values are rounded to 3 decimals.
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Implementation Plan added (section 14) |
 | 2026-12-07 | Initial version |
 | 2026-12-07 | Revised after re-review: base value defined as explicit only; easing tolerance |
 | 2026-12-07 | Revised after spec review: field defaults, `bounce` formula, `glow` marked as a choice, measurable frame-rate criterion; dropped the untested 2 ms target |

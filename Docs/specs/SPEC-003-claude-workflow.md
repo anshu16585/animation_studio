@@ -295,6 +295,61 @@ None. The integration's built-in plugins are covered in the Decision Log.
 - `error` event: "Claude answered in an unexpected format. Please try again."
 - Result: `version` stays 2, prompt and spec unchanged, and the "slower start" message stays in the chat.
 
+## 14. Implementation Plan
+
+The server runs Claude through the Agent SDK; the page streams events. Isolation mechanism (verified against SDK 0.3.337 on 2026-12-07):
+- skills loaded only from the `studio-skills/` plugin folder
+- empty settings sources
+- an app-owned config folder under `data/`
+- an explicit skill list
+- the SPEC-001 allow-listed environment
+- `persistSession: false`
+- a pre-tool hook that refuses `Read` outside `studio-skills/`
+- `cwd` = `studio-skills/`
+
+Needs SPEC-001 and SPEC-002.
+
+### Phase 1: Backend — 5 SP
+
+**Sub-phase 1a — App skills folder**
+- [ ] `studio-skills/.claude-plugin/plugin.json` (plugin `studio`)
+- [ ] `studio-skills/skills/animation-director/SKILL.md` (§3.2: role, skill table, task contracts of §5 and SPEC-005 §5) and `references/spec-format.md` (SPEC-002 §3.2–§3.5, §3.7)
+- [ ] Copy the eight third-party skills (`SKILL.md` + `references/`, no `evals/`) and `studio-skills/THIRD-PARTY-LICENSES.md` with the MIT text
+- [ ] Unit tests AC-17, AC-18
+- **Gate:** AC-17, AC-18 green · commit: —
+
+**Sub-phase 1b — Task runner**
+- [ ] `server/claude.js`: lazy SDK import, 503s for missing integration or key (§5), one task at a time (BR-FLOW-8), 300 s / override timeout, 16 turns, abort on client disconnect or Start over (BR-FLOW-9), event stream with 15 s keep-alive, status from `Skill` tool use with the `studio:` prefix removed, friendly error mapping (§6), log events without content (§9)
+- [ ] Isolation options as above; read guard as a pure function in `server/read-guard.js` (BR-FLOW-2)
+- [ ] `STUDIO_FAKE_CLAUDE` drop-in for the SDK's query: records options and env, yields scripted messages (`tests/fakes/fake-claude.mjs`)
+- [ ] Integration tests AC-2, AC-5, AC-6, AC-7, AC-8, AC-15, SPEC-001 AC-17 and AC-24; AC-3 with the real integration, aborted right after its start-up report; unit AC-3b
+- **Gate:** listed criteria green; no request to Anthropic during `npm run verify` · commit: —
+
+**Sub-phase 1c — Tasks and answers**
+- [ ] `server/tasks.js`: per-task prompt text, required inputs, "Valid when" checks (§5)
+- [ ] `public/js/lib/answer.js` (shared by server and tests): JSON extraction (§3.1); `public/js/lib/transcript.js`: last 20 non-system messages (§3.1)
+- [ ] Unit tests AC-4, AC-13
+- **Gate:** AC-4, AC-13 green · commit: —
+
+### Phase 2: Frontend — 5 SP
+
+**Sub-phase 2a — Event-stream client and applying results**
+- [ ] `public/js/ask.js`: POST + stream reader, status → thinking bubble, `done`/`error`, abort hook registered with the SPEC-001 lock; results applied only if the epoch is unchanged
+- [ ] `public/js/lib/apply.js` (pure): applies each task's result to the project; leaves it unchanged on error (BR-FLOW-7)
+- [ ] Unit test AC-12; manual SPEC-001 AC-19
+- **Gate:** AC-12 green · commit: —
+
+**Sub-phase 2b — Stage panels 1–3**
+- [ ] Brief card, prompt editor, preview panel and buttons, version tag and "(previous)" tag (§3.3), text-only rendering (BR-FLOW-6)
+- [ ] Manual AC-1, AC-2b (sentinels in repo-root `CLAUDE.md`, a repo-root `AGENTS.md`, and the user's setup; asking it to read `.env` is refused), AC-9, AC-10, AC-11, AC-14, AC-19; SPEC-001 AC-16
+- **Gate:** verify green; manual criteria walked with a real key · commit: —
+
+### Phase 3: Data migration — none
+
+### Story total: 8 SP
+
+1a → 1b → 1c → 2a → 2b. AC-16 goes green in SPEC-005 2a (it covers `variants`).
+
 ## 15. Decision Log
 
 | Date | Decision | Rationale | Impact |
@@ -314,6 +369,7 @@ None. The integration's built-in plugins are covered in the Decision Log.
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Implementation Plan added (section 14) |
 | 2026-12-07 | Initial version |
 | 2026-12-07 | Revised after re-review: setup 503s are notices; rejected-key message names the key's source; AC-17 covers the craft rules |
 | 2026-12-07 | Revised after spec review: isolation and read limit, pre-run 503s, project lock, bundled skills, "(previous)" tag, tests that observe the real integration; dropped the untested 1 s status target |

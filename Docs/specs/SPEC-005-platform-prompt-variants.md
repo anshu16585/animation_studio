@@ -118,6 +118,31 @@ Runway
 <runway prompt>
 ```
 
+## 14. Implementation Plan
+
+Small add-on to SPEC-003. Needs SPEC-003 complete.
+
+### Phase 1: Backend — 1 SP
+
+**Sub-phase 1a — Variants contract and saved file format**
+- [ ] `variants` task entry in `server/tasks.js` (inputs, "Valid when")
+- [ ] `public/js/lib/variants.js`: file formatter (§3), clearing rule on prompt text change (BR-VARIANTS-2)
+- [ ] Unit tests AC-2, AC-5
+- **Gate:** AC-2, AC-5 green · commit: —
+
+### Phase 2: Frontend — 2 SP
+
+**Sub-phase 2a — Button, panel, clearing**
+- [ ] Stage-3 button, collapsible section with three Copy buttons, regenerate; clearing wired into `apply.js` (BR-VARIANTS-2, -3)
+- [ ] Unit tests AC-3, AC-4; manual AC-1, AC-6, AC-7, AC-8; SPEC-003 AC-16
+- **Gate:** AC-3, AC-4 green; manual criteria walked · commit: —
+
+### Phase 3: Data migration — none
+
+### Story total: 3 SP
+
+1a → 2a.
+
 ## 15. Decision Log
 
 | Date | Decision | Rationale | Impact |
@@ -129,5 +154,6 @@ Runway
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Implementation Plan added (section 14) |
 | 2026-12-07 | Initial version |
 | 2026-12-07 | Revised after spec review: relies on the project lock; clearing happens only on a real text change |

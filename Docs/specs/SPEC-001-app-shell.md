@@ -325,6 +325,68 @@ None that block the build.
 
 **DNS rebinding.** A request arrives with `Host: evil.test:5173`, after `evil.test` was pointed at 127.0.0.1. The server returns 403.
 
+## 14. Implementation Plan
+
+Backend is a framework-free Node HTTP server under `server/`. Frontend is static files under `public/`; pure logic lives in `public/js/lib/` so `node:test` can import it. Build order across specs: 001 → 002 → 003 → 005 → 004. A spec is marked Built only when every criterion is green, including those that go green in another spec's sub-phase (named below).
+
+### Phase 1: Backend — 3 SP
+
+**Sub-phase 1a — Scaffold and verify gate**
+- [ ] `package.json`: `"type": "module"`, `engines.node >=22`, exact-pinned `@anthropic-ai/claude-agent-sdk` 0.3.337 and `ffmpeg-static` 5.3.0, no devDependencies; scripts `start`, `verify` (BR-SHELL-5)
+- [ ] `scripts/check-syntax.mjs` runs `node --check` on every `.js`/`.mjs`; `verify` = syntax check + `node --test tests/` (SPEC-001 §10 tiers)
+- [ ] `.gitignore` adds nothing new beyond BR-SHELL-8; `.env.example` lists the four §9 keys
+- [ ] `tests/unit/project.test.js`: manifest deps (AC-13), ignore list (AC-15), bundled converter present and lists libx264 (precondition for SPEC-004; fails, never skips)
+- **Gate:** `npm run verify` green; AC-13, AC-15 green; the converter test seen red with the binary path broken · commit: —
+
+**Sub-phase 1b — Config, server, origin guard, health, static files**
+- [ ] `server/config.js`: settings from shell then `.env` (§3.1), `PORT` validation, test-only overrides (§9), key source (`shell`/`.env`)
+- [ ] `server/config.js` `claudeEnv()`: allow-list environment for the integration: the key, `PATH`, `HOME`/`USERPROFILE`, temp dirs, the app's own config dir, telemetry/error-reporting/non-essential traffic off; nothing else (BR-SHELL-7, BR-SHELL-12)
+- [ ] `server/http.js`: router, `{error}` shape, Host/Origin guard on `/api/` (BR-SHELL-4), static serving with `no-store`, 404s
+- [ ] `server/main.js` + `server.js` entry: Node ≥22 check before any import (BR-SHELL-1), bind `127.0.0.1` (BR-SHELL-2), startup log lines (§9), optional browser open, port-in-use/invalid exits
+- [ ] `GET /api/health` (§5), with the integration probed lazily so a missing install never stops the page (BR-SHELL-3)
+- [ ] `tests/helpers/server.js` starts the real server on a free port with temp `STUDIO_DATA_DIR`/`STUDIO_OUTPUT_DIR`
+- [ ] Integration tests: AC-2, AC-6, AC-7, AC-18; unit test for `claudeEnv()` contents
+- **Gate:** AC-2, AC-6, AC-7, AC-18 green · commit: —
+
+**Sub-phase 1c — Project state store**
+- [ ] `server/state.js`: read (`{}` when missing or unreadable, warn), atomic write via temp file + rename (BR-SHELL-10), revision counter, `snapshot()` of the current document and revision for SPEC-004
+- [ ] `GET/PUT /api/state` with 25 MB cap, 400/413/500 (§5)
+- [ ] Integration tests: AC-4, AC-5, AC-10, AC-14 (write failure injected through a read-only temp dir), AC-23
+- **Gate:** AC-4, AC-5, AC-10, AC-14, AC-23 green · commit: —
+
+### Phase 2: Frontend — 3 SP
+
+**Sub-phase 2a — Layout, theme, fonts, Start over**
+- [ ] `public/index.html`, `public/css/app.css`: header + tracker, chat/monitor 5:7, stacking below 900 px, light/dark, 44 px controls, focus rings, reduced motion (§3.4, BR-SHELL-9)
+- [ ] Google Fonts link for Archivo, Inter, Fredoka, Caveat (§3.4)
+- [ ] `public/js/app.js` shell: chat log rendering as text only, Enter/Shift+Enter, Start over two-click confirm (§3.4)
+- **Gate:** verify green; AC-9 and AC-11 walked through manually · commit: —
+
+**Sub-phase 2b — Project store in the page**
+- [ ] `public/js/lib/project.js` (pure): empty project, load fallbacks and stage prerequisites (§3.3), export → preview, notice filtering (BR-SHELL-15)
+- [ ] `public/js/store.js`: load from `/api/state`, 300 ms debounced save, `saveNow()` returning the revision and holding other saves until released (SPEC-004 step 2), save-failure notice shown once (§3.5), setup notices from `/api/health` (§3.2)
+- [ ] Unit tests: AC-8 (export → preview), AC-21, AC-22
+- **Gate:** AC-8 (unit), AC-21, AC-22 green · commit: —
+
+**Sub-phase 2c — Project lock, discard counter, Copy, Saved-to screen states**
+- [ ] `public/js/lib/lock.js` (pure): lock state, which controls are enabled per state including the "Saved to" screen (§3.4.1), epoch counter so a result from a cancelled run is dropped (BR-SHELL-14)
+- [ ] Wire the lock to every listed control; Start over cancels via the epoch and an abort hook other specs register
+- [ ] Copy buttons with "Copied" / manual-copy fallback (§3.6)
+- [ ] Unit test AC-20; manual AC-19 and AC-25 are walked once SPEC-003 2a and SPEC-004 2a exist
+- **Gate:** AC-20 green · commit: —
+
+**Sub-phase 2d — Launchers and README**
+- [ ] `start-windows.bat`, `start-mac.command` (install on first run, then start), `.vscode/launch.json` "Run Animation Studio"
+- [ ] `README.md` per §3.7, including where the app's skills live (`studio-skills/`) and the cost note
+- [ ] Manual: AC-3, AC-12
+- **Gate:** verify green; AC-3, AC-12 walked through · commit: —
+
+### Phase 3: Data migration — none
+
+### Story total: 5 SP
+
+Phase 1 before Phase 2. Criteria that go green elsewhere: AC-1 and AC-8 (restore) in SPEC-002 2a; AC-16, AC-17, AC-24 in SPEC-003 1b/2b; AC-19 in SPEC-003 2a; AC-25 in SPEC-004 2a.
+
 ## 15. Decision Log
 
 | Date | Decision | Rationale | Impact |
@@ -348,6 +410,7 @@ None that block the build.
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Implementation Plan added (section 14) |
 | 2026-12-07 | Initial version |
 | 2026-12-07 | Revised after re-review: "Saved to" screen lock, environment stripping, key source logged, stale idempotency row fixed |
 | 2026-12-07 | Revised after spec review: project lock, notices, load fallbacks, revisions, key precedence, UI fonts, test overrides; dropped the untestable 2 s page-ready target |

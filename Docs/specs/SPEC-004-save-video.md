@@ -239,6 +239,37 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 - The folder holds `recording.webm` plus the three project files.
 - Response: `converted: false`. The message says the video was saved as WebM.
 
+## 14. Implementation Plan
+
+Server: `server/video.js` (upload, conversion, files, open folder). Page: `public/js/recorder.js`. The bundled converter ships only `ffmpeg`, so the codec check reads `ffmpeg -i` output. Test videos are generated at test time with the bundled converter. Needs SPEC-001, 002, 003 and 005.
+
+### Phase 1: Backend — 5 SP
+
+**Sub-phase 1a — Slug, folders, open folder**
+- [ ] `server/slug.js` (§3.2), unique folder with `-2` suffix, `POST /api/open` with the inside-`output/` check after resolving links (BR-SAVE-5)
+- [ ] Unit AC-10; integration AC-8, AC-9 (the OS open command replaced in tests)
+- **Gate:** AC-8, AC-9, AC-10 green · commit: —
+
+**Sub-phase 1b — Save endpoint and conversion**
+- [ ] `POST /api/save-video`: input checks, revision check against `state.snapshot()` and the server's own copy (step 5), streaming write (BR-SAVE-6), removal on abort (BR-SAVE-7)
+- [ ] Converter choice (bundled → system → none, `STUDIO_CONVERTER`), codec check, copy vs re-encode (§3.3), project files incl. the SPEC-005 formatter (§3.2)
+- [ ] `tests/fakes/slow-converter.mjs`; fixture videos generated with the bundled converter (VP9 WebM, H.264 MP4, MPEG-4 MP4)
+- [ ] Integration AC-2–AC-7, AC-14, AC-15, AC-16, AC-19
+- **Gate:** listed criteria green · commit: —
+
+### Phase 2: Frontend — 3 SP
+
+**Sub-phase 2a — Recording flow**
+- [ ] `public/js/recorder.js`: immediate save holding other saves (step 2), font wait (2a), format choice, real-time capture with progress, hidden-tab cancel, upload with revision, "Saved to" screen, Start over abandon (§3.1, §6)
+- [ ] Unit AC-20; manual AC-1, AC-11, AC-12, AC-13, AC-17, AC-18; SPEC-001 AC-25
+- **Gate:** AC-20 green; manual criteria walked in each listed browser · commit: —
+
+### Phase 3: Data migration — none
+
+### Story total: 8 SP
+
+1a → 1b → 2a.
+
 ## 15. Decision Log
 
 | Date | Decision | Rationale | Impact |
@@ -257,6 +288,7 @@ Tiers as in SPEC-001 §10. Integration tests use small fixture recordings and a 
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Implementation Plan added (section 14) |
 | 2026-12-07 | Initial version |
 | 2026-12-07 | Revised after re-review: project copy at upload, save suppression, format chosen before recording, font pointer |
 | 2026-12-07 | Revised after spec review: revision check, immediate-save failure, font wait, codec-aware copy, slug order, project lock, measurable memory ceiling |
