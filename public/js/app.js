@@ -5,19 +5,69 @@ import { MSG } from './lib/messages.js';
 import { createLock } from './lib/lock.js';
 import { applyLock } from './controls.js';
 import { createPlayer } from './player.js';
+import { ask } from './ask.js';
+import { applyDone, applyError } from './lib/apply.js';
+import { buildTranscript } from './lib/transcript.js';
 
 const store = createStore();
 const lock = createLock();
 const player = createPlayer({ canvas: $('#canvas'), playBtn: $('#play-btn'), scrubber: $('#scrubber'), timeEl: $('#time') });
+const view = { thinking: null, ready: false };
+
+function statusTag(p) {
+  if (!p.spec) return 'Sample preview';
+  return p.stage === 'preview' || p.stage === 'export' ? `Preview v${p.version}` : `Preview v${p.version} (previous)`;
+}
 
 function render() {
   const p = store.project;
   renderTracker(p.stage);
-  renderChat({ messages: p.messages, notices: store.notices, thinking: null });
+  renderChat({ messages: p.messages, notices: store.notices, thinking: view.thinking });
   $('#monitor-title').textContent = p.brief?.title || 'Untitled';
   player.setSpec(p.spec);
-  $('#status-tag').textContent = p.spec ? 'Preview' : 'Sample preview';
+  $('#status-tag').textContent = statusTag(p);
   applyLock(lock.state);
+}
+
+/**
+ * Runs a task: locks the project, shows the thinking bubble and status, and applies the result
+ * only if Start over hasn't cancelled it meanwhile (SPEC-001 BR-SHELL-14).
+ */
+export async function runTask(task, data) {
+  const controller = new AbortController();
+  const token = lock.begin('task', () => { controller.abort(); view.thinking = null; });
+  view.thinking = 'Thinking…';
+  render();
+  const result = await ask(task, data, {
+    signal: controller.signal,
+    onStatus: (text) => { if (lock.isCurrent(token)) { view.thinking = text; render(); } },
+  });
+  if (!lock.isCurrent(token)) return null; // cancelled: drop the late result
+  view.thinking = null;
+  lock.end(token);
+  const p = store.project;
+  if (result.type === 'done') {
+    if (task === 'brief') view.ready = Boolean(result.data.ready);
+    store.update(applyDone(p, task, result.data));
+  } else if (result.type === 'setup') {
+    store.showNotice(result.message === MSG.install ? 'setup-sdk' : 'setup-key', result.message);
+    render();
+  } else if (result.type === 'error') {
+    store.update(applyError(p, result.message));
+  }
+  return result;
+}
+
+/** A chat message goes to the task for the current stage (SPEC-003 §3.3). */
+function onSend(text) {
+  const p = store.project;
+  if (lock.state !== 'idle' || p.stage === 'export') return false;
+  store.addMessage('user', text);
+  const q = store.project;
+  if (q.stage === 'brief') runTask('brief', { brief: q.brief, transcript: buildTranscript(q.messages) });
+  else if (q.stage === 'prompt') runTask('edit-prompt', { brief: q.brief, prompt: q.prompt, request: text });
+  else if (q.stage === 'preview') runTask('revise', { prompt: q.prompt, spec: q.spec, request: text });
+  return true;
 }
 
 async function checkSetup() {
@@ -32,8 +82,8 @@ async function checkSetup() {
 
 store.subscribe(render);
 lock.subscribe(render);
-wireChatInput(() => false);
-wireStartOver(() => { lock.cancel(); store.reset(); });
+wireChatInput(onSend);
+wireStartOver(() => { lock.cancel(); view.thinking = null; view.ready = false; store.reset(); });
 render();
 await store.load().catch(() => store.showNotice('save-failed', MSG.saveFailed));
 await checkSetup();

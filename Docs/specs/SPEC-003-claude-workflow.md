@@ -326,10 +326,10 @@ Needs SPEC-001 and SPEC-002.
 - **Gate:** listed criteria green; no request to Anthropic during `npm run verify` · commit: a9753e9
 
 **Sub-phase 1c — Tasks and answers**
-- [ ] `server/tasks.js`: per-task prompt text, required inputs, "Valid when" checks (§5)
-- [ ] `public/js/lib/answer.js` (shared by server and tests): JSON extraction (§3.1); `public/js/lib/transcript.js`: last 20 non-system messages (§3.1)
-- [ ] Unit tests AC-4, AC-13
-- **Gate:** AC-4, AC-13 green · commit: —
+- [x] `server/tasks.js`: per-task prompt text, required inputs, "Valid when" checks (§5)
+- [x] `public/js/lib/answer.js` (shared by server and tests): JSON extraction (§3.1); `public/js/lib/transcript.js`: last 20 non-system messages (§3.1)
+- [x] Unit tests AC-4, AC-13
+- **Gate:** AC-4, AC-13 green · commit: 7c2ee3b
 
 ### Phase 2: Frontend — 5 SP
 
