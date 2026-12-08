@@ -1,7 +1,7 @@
 # SPEC-001 — App shell: local server, setup check, project state and layout
 
 > **Key:** SHELL — rule IDs read `BR-SHELL-1`, criteria `AC-1`
-> **Status:** Draft
+> **Status:** Reviewed
 > **Created:** 2026-12-07
 > **Last updated:** 2026-12-07
 > **Sources:** `Docs/SPEC.md` §1, §2, §3, §4.1–4.2, §5.1–5.2, §9, §10, §11 (design doc, 2026-12-07); user decisions 2026-12-07 (Decision Log)

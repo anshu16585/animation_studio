@@ -1,7 +1,7 @@
 # SPEC-004 — Save video: record, convert to MP4, write the project files
 
 > **Key:** SAVE — rule IDs read `BR-SAVE-1`, criteria `AC-1`
-> **Status:** Draft
+> **Status:** Reviewed
 > **Created:** 2026-12-07
 > **Last updated:** 2026-12-07
 > **Sources:** `Docs/SPEC.md` §2 (stage 4), §3, §4.2, §4.4, §5.4, §9 step 6, §10, §11 AC 8 (design doc, 2026-12-07)

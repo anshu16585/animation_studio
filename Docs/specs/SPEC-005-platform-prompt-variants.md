@@ -1,7 +1,7 @@
 # SPEC-005 — Platform prompt variants (Veo, Kling, Runway)
 
 > **Key:** VARIANTS — rule IDs read `BR-VARIANTS-1`, criteria `AC-1`
-> **Status:** Draft
+> **Status:** Reviewed
 > **Created:** 2026-12-07
 > **Last updated:** 2026-12-07
 > **Sources:** `Docs/SPEC.md` §1 (out of scope), §2 (stage 3 buttons), §4.4 step 4, §6.1, §7.6, §11 AC 7 (design doc, 2026-12-07)

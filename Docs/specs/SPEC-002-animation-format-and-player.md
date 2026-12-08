@@ -1,7 +1,7 @@
 # SPEC-002 — Animation spec format and player
 
 > **Key:** PLAYER — rule IDs read `BR-PLAYER-1`, criteria `AC-1`
-> **Status:** Draft
+> **Status:** Reviewed
 > **Created:** 2026-12-07
 > **Last updated:** 2026-12-07
 > **Sources:** `Docs/SPEC.md` §1 (out of scope), §5.1, §5.4, §8, §10 (design doc, 2026-12-07); user decisions 2026-12-07 (SPEC-001 Decision Log)

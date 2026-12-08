@@ -1,7 +1,7 @@
 # SPEC-003 — Claude workflow: brief, final prompt, preview and corrections
 
 > **Key:** FLOW — rule IDs read `BR-FLOW-1`, criteria `AC-1`
-> **Status:** Draft
+> **Status:** Reviewed
 > **Created:** 2026-12-07
 > **Last updated:** 2026-12-07
 > **Sources:** `Docs/SPEC.md` §1, §2, §4.3, §4.5, §5.3, §6, §7.1–7.5, §11 (design doc, 2026-12-07); user decisions 2026-12-07 (Decision Log)
@@ -264,9 +264,7 @@ Tiers as in SPEC-001 §10. Most integration tests replace the real Claude run wi
 
 ## 11. Open questions
 
-| # | Question | Who can answer | What unblocks it | Blocks build? |
-|---|---|---|---|---|
-| Q-1 | On this machine, the integration loads some machine-level plugins and its own built-in skills even with user and project settings off (seen in its start-up report, 2026-12-07). The skill filter hides unlisted skills from the model but isn't a sandbox. Do those plugins add instructions or hooks to the app's runs? | Plan stage (`build-3-plan`), by testing | A check that the app's runs carry no plugin other than the app's own; AC-2b catches a leak | No; resolved in the plan |
+None. The integration's built-in plugins are covered in the Decision Log.
 
 ## 12. References
 
@@ -302,6 +300,7 @@ Tiers as in SPEC-001 §10. Most integration tests replace the real Claude run wi
 | Date | Decision | Rationale | Impact |
 |---|---|---|---|
 | 2026-12-07 | The app's Claude sees only the app's own skills, with no personal skills and no developer skills or instruction files (was all project + user skills) | The source design put the app's skills in the same folder as the build-pipeline dev skills; loading those and personal skills would make answers unpredictable and cost more tokens | BR-FLOW-1, AC-2 |
+| 2026-12-07 | The plugins the integration loads even with user and project settings off are its own built-in ones (start-up report: `@builtin`), not the user's setup, so BR-FLOW-1 allows them. Their skills are hidden by the skill filter. The integration's minimal ("bare") mode was rejected because it also removes the skill tool. | Probed 2026-12-07 against SDK 0.3.337 with a dummy key. AC-2b checks by hand that none of them adds instructions | Resolves the former open question; AC-2b |
 | 2026-12-07 | The app's Claude is isolated from the user's whole Claude setup (settings, plugins, tool servers, saved logins), and reads only inside the app's skill folder | Checking the SDK showed that the skill filter "is a context filter, not a sandbox" and that a saved login is used when no key is set | BR-FLOW-1, BR-FLOW-2, AC-2b, AC-3, AC-3b |
 | 2026-12-07 | Missing integration or key is refused with 503 before any run | Spec review: the delivery wasn't defined, and starting a run without a key would fall back to a saved login | §5, AC-7 |
 | 2026-12-07 | In stages 1–2 the last preview keeps playing, tagged "(previous)" | Spec review: the monitor's content there was undefined | §3.3, AC-19 |
