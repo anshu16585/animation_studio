@@ -261,9 +261,9 @@ Server: `server/video.js` (upload, conversion, files, open folder). Page: `publi
 ### Phase 2: Frontend — 3 SP
 
 **Sub-phase 2a — Recording flow**
-- [ ] `public/js/recorder.js`: immediate save holding other saves (step 2), font wait (2a), format choice, real-time capture with progress, hidden-tab cancel, upload with revision, "Saved to" screen, Start over abandon (§3.1, §6)
-- [ ] Unit AC-20; manual AC-1, AC-11, AC-12, AC-13, AC-17, AC-18; SPEC-001 AC-25
-- **Gate:** AC-20 green; manual criteria walked in each listed browser · commit: —
+- [x] `public/js/recorder.js`: immediate save holding other saves (step 2), font wait (2a), format choice, real-time capture with progress, hidden-tab cancel, upload with revision, "Saved to" screen, Start over abandon (§3.1, §6)
+- [x] Unit AC-20; manual AC-1, AC-11, AC-12, AC-13, AC-17, AC-18; SPEC-001 AC-25
+- **Gate:** AC-20 green; manual criteria walked in each listed browser · commit: 3a232b2
 
 ### Phase 3: Data migration — none
 
