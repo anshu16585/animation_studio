@@ -13,21 +13,21 @@ export function tempDir(prefix = 'studio-test-') {
 
 /**
  * Starts the real server in-process on a free port, with its own data and output folders.
- * `env` is the shell environment it sees; `dotenv` (if given) is written as the app's .env.
+ * `env` is the shell environment it sees. The developer's own .env is never read: `dotenv`
+ * (if given) is written to a temp file and used as the .env instead.
  */
-export async function startServer({ env = {}, dotenv, sdkInstalled, root, openPath } = {}) {
+export async function startServer({ env = {}, dotenv, sdkInstalled, openPath } = {}) {
   const tmp = tempDir();
-  let appRoot = root ?? APP_ROOT;
+  let envFile = null;
   if (dotenv !== undefined) {
-    // Config reads .env from the app root; use a throwaway root that points at the real public/.
-    appRoot = tmp.dir;
-    writeFileSync(join(tmp.dir, '.env'), dotenv);
+    envFile = join(tmp.dir, '.env');
+    writeFileSync(envFile, dotenv);
   }
   const config = loadConfig({
-    root: appRoot,
+    root: APP_ROOT,
+    envFile,
     env: { STUDIO_DATA_DIR: join(tmp.dir, 'data'), STUDIO_OUTPUT_DIR: join(tmp.dir, 'output'), ...env },
   });
-  if (dotenv !== undefined) config.root = APP_ROOT; // serve the real page
   const app = createApp(config, { ...(sdkInstalled ? { sdkInstalled } : {}), ...(openPath ? { openPath } : {}) });
   const port = await listen(app, 0);
   return {

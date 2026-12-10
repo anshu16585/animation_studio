@@ -9,7 +9,7 @@ import { tempDir } from '../helpers/server.js';
 test('AC-3: the real integration starts with only the read and skill tools, no tool servers, and the app key', { timeout: 90_000 }, async () => {
   const t = tempDir();
   try {
-    const config = loadConfig({ env: { ANTHROPIC_API_KEY: 'sk-ant-dummy-for-startup-report', STUDIO_DATA_DIR: join(t.dir, 'data') } });
+    const config = loadConfig({ envFile: null, env: { ANTHROPIC_API_KEY: 'sk-ant-dummy-for-startup-report', STUDIO_DATA_DIR: join(t.dir, 'data') } });
     const abort = new AbortController();
     const options = buildOptions(config, abort);
     // Nothing may reach Anthropic during tests: send the first API call to a closed local port.

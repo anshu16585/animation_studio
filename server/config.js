@@ -21,9 +21,10 @@ export function parseEnvFile(text) {
   return out;
 }
 
-function readEnvFile(root) {
+function readEnvFile(path) {
+  if (!path) return {};
   try {
-    return parseEnvFile(readFileSync(join(root, '.env'), 'utf8'));
+    return parseEnvFile(readFileSync(path, 'utf8'));
   } catch (err) {
     if (err.code === 'ENOENT') return {};
     throw err;
@@ -32,10 +33,10 @@ function readEnvFile(root) {
 
 /**
  * Reads the app's settings. Each comes from the shell environment if set there (non-empty),
- * otherwise from `.env` in the app folder.
+ * otherwise from `.env` in the app folder. `envFile: null` reads no file (tests).
  */
-export function loadConfig({ env = process.env, root = APP_ROOT } = {}) {
-  const file = readEnvFile(root);
+export function loadConfig({ env = process.env, root = APP_ROOT, envFile = join(root, '.env') } = {}) {
+  const file = readEnvFile(envFile);
   const pick = (key) => {
     if (env[key] !== undefined && env[key] !== '') return { value: env[key], source: 'shell' };
     if (file[key] !== undefined && file[key] !== '') return { value: file[key], source: '.env' };
