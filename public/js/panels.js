@@ -58,7 +58,7 @@ export function createPanels(root, h) {
     // preview and export
     const copy = el('button', { type: 'button', class: 'btn', 'data-control': 'copy', onclick: () => copyText(p.prompt, copy) }, 'Copy prompt');
     return [
-      el('p', { class: 'muted' }, 'Ask for corrections in the chat. Each one updates the prompt and the preview.'),
+      p.stage === 'preview' ? el('p', { class: 'muted' }, 'Ask for corrections in the chat. Each one updates the prompt and the preview.') : null,
       el('div', { class: 'row', id: 'preview-actions' },
         ...(h.previewActions?.(p, view) ?? []),
         el('button', { type: 'button', class: 'btn', 'data-control': 'stage', onclick: h.editPrompt }, 'Edit prompt'),

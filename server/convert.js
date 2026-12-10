@@ -42,10 +42,13 @@ export function runConverter(converter, args) {
   });
 }
 
-/** True if the recording is an MP4 holding H.264 video with 4:2:0 colour, so it can be copied as is. */
+/**
+ * True if the recording is an MP4 holding H.264 video with 4:2:0 colour, so it can be copied as is.
+ * Chrome records full-range 4:2:0, which the converter reports as yuvj420p.
+ */
 export function isPlayableMp4(ext, probeOutput) {
   const video = probeOutput.split('\n').find((l) => /Stream #\d+:\d+.*: Video: /.test(l)) ?? '';
-  return ext === 'mp4' && /Video: h264\b/.test(video) && /\byuv420p\b/.test(video);
+  return ext === 'mp4' && /Video: h264\b/.test(video) && /\byuvj?420p\b/.test(video);
 }
 
 /** The converter arguments that turn `input` into the final MP4 at `output`. */
