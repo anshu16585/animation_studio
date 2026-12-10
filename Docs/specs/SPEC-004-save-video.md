@@ -264,6 +264,7 @@ Server: `server/video.js` (upload, conversion, files, open folder). Page: `publi
 - [x] `public/js/recorder.js`: immediate save holding other saves (step 2), font wait (2a), format choice, real-time capture with progress, hidden-tab cancel, upload with revision, "Saved to" screen, Start over abandon (§3.1, §6)
 - [x] Unit AC-20; manual AC-1, AC-11, AC-12, AC-13, AC-17, AC-18; SPEC-001 AC-25
 - **Gate:** AC-20 green; manual criteria walked in each listed browser · commit: 3a232b2
+  - **Walk record (2026-12-08):** Chrome on macOS only (records H.264 MP4, copied without re-encoding). AC-12, AC-17, AC-18 and SPEC-001 AC-25 walked. AC-1: 3.00 s MP4 and all files written; **Open folder** not clicked (route tested with the open command replaced). AC-11: hidden-tab event simulated in the page, not a real tab switch. AC-13: 3×144 sampled pixels compared, 141/144, 141/144, 144/144 within 24/255; the misses are the moving square's front edge, about one frame apart. **Not walked** in Edge or Safari.
 
 ### Phase 3: Data migration — none
 

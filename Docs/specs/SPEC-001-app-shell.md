@@ -361,6 +361,7 @@ Backend is a framework-free Node HTTP server under `server/`. Frontend is static
 - [x] Google Fonts link for Archivo, Inter, Fredoka, Caveat (§3.4)
 - [x] `public/js/app.js` shell: chat log rendering as text only, Enter/Shift+Enter, Start over two-click confirm (§3.4)
 - **Gate:** verify green; AC-9 and AC-11 walked through manually · commit: 7c5a879
+  - **Walk record (2026-12-08):** Chrome on macOS only. AC-9 walked. AC-11: 44 px controls, monitor above chat at 800 px, focus-ring and reduced-motion rules checked; switching the OS to dark theme or reduced motion not done.
 
 **Sub-phase 2b — Project store in the page**
 - [x] `public/js/lib/project.js` (pure): empty project, load fallbacks and stage prerequisites (§3.3), export → preview, notice filtering (BR-SHELL-15)
@@ -380,6 +381,7 @@ Backend is a framework-free Node HTTP server under `server/`. Frontend is static
 - [x] `README.md` per §3.7, including where the app's skills live (`studio-skills/`) and the cost note
 - [x] Manual: AC-3, AC-12
 - **Gate:** verify green; AC-3, AC-12 walked through · commit: a8665d3
+  - **Walk record (2026-12-08):** AC-3 walked in Chrome. AC-12 run under Node 20. The double-click launchers and F5 entry were not run.
 
 ### Phase 3: Data migration — none
 

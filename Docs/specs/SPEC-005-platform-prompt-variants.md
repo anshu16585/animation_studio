@@ -136,6 +136,7 @@ Small add-on to SPEC-003. Needs SPEC-003 complete.
 - [x] Stage-3 button, collapsible section with three Copy buttons, regenerate; clearing wired into `apply.js` (BR-VARIANTS-2, -3)
 - [x] Unit tests AC-3, AC-4; manual AC-1, AC-6, AC-7, AC-8; SPEC-003 AC-16
 - **Gate:** AC-3, AC-4 green; manual criteria walked · commit: 11ede2d
+  - **Walk record (2026-12-08):** AC-1 and AC-8 walked with the scripted stand-in (whether Copy landed on the clipboard not confirmed). **Need a real key:** AC-6, AC-7 and SPEC-003 AC-16.
 
 ### Phase 3: Data migration — none
 

@@ -291,10 +291,12 @@ All format logic is pure ES modules in `public/js/lib/anim/`, imported by the br
 - [x] `public/js/player.js`: play/pause, scrubber, time, loop, restart on new spec, sample with "Sample preview" tag, 62 vh fit (§3.6)
 - [x] Manual AC-8, AC-9, AC-10, AC-12; SPEC-001 AC-1 and AC-8 restore
 - **Gate:** verify green; manual criteria walked · commit: f226cf2
+  - **Walk record (2026-12-08):** Chrome on macOS. AC-8, AC-9 (a draw call made to throw), AC-10 walked. AC-12 checked by proxy (text drawn with a font that isn't loaded); Google Fonts not actually blocked.
 
 **Sub-phase 2b — Frame-rate check**
 - [x] A 60-layer, 400-particle stress spec under `tests/fixtures/` for the manual AC-11 run
 - **Gate:** AC-11 measured in each listed browser · commit: 200eb51
+  - **Walk record (2026-12-08):** about 109 fps in Chrome on macOS. **Not measured** in Edge on Windows, Chrome on Windows or Safari.
 
 ### Phase 3: Data migration — none
 

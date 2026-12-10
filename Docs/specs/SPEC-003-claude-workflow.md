@@ -343,6 +343,7 @@ Needs SPEC-001 and SPEC-002.
 - [x] Brief card, prompt editor, preview panel and buttons, version tag and "(previous)" tag (§3.3), text-only rendering (BR-FLOW-6)
 - [x] Manual AC-1, AC-2b (sentinels in repo-root `CLAUDE.md`, a repo-root `AGENTS.md`, and the user's setup; asking it to read `.env` is refused), AC-9, AC-10, AC-11, AC-14, AC-19; SPEC-001 AC-16
 - **Gate:** verify green; manual criteria walked with a real key · commit: 703bdd2
+  - **Walk record (2026-12-08):** **not walked with a real key.** Stages 1–3 were walked in Chrome with the scripted stand-in: lock and status line, brief card, hand edit kept after reload, v1 → v2 tags, (previous) tag, Start over mid-task, user text containing markup shown literally. **Still to walk with a real key:** AC-1, AC-2b, AC-9, AC-10, AC-11, AC-14 (Claude-written markup), AC-16, SPEC-001 AC-16. Unconfirmed until then: the Skill tool's input field name (drives the status line); whether the skill filter hides the built-in `doctor` and `plugin-authoring` skills; whether the built-in agents-md plugin loads a repo-root `AGENTS.md` (`settingSources: []` excludes `CLAUDE.md`, per the SDK docs).
 
 ### Phase 3: Data migration — none
 
