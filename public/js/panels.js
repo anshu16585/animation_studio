@@ -31,6 +31,7 @@ function briefCard(brief) {
  */
 export function createPanels(root, h) {
   let key = null;
+  let shown = null; // the prompt text the box last showed or sent
 
   function build(p, view) {
     if (p.stage === 'brief') {
@@ -44,7 +45,8 @@ export function createPanels(root, h) {
     if (p.stage === 'prompt') {
       const text = el('textarea', { id: 'prompt-text', 'data-control': 'promptText', 'aria-label': 'Final prompt', spellcheck: 'true' });
       text.value = p.prompt;
-      text.addEventListener('input', () => h.editPromptText(text.value));
+      shown = p.prompt;
+      text.addEventListener('input', () => { shown = text.value; h.editPromptText(text.value); });
       const copy = el('button', { type: 'button', class: 'btn', 'data-control': 'copy', onclick: () => copyText(text.value, copy) }, 'Copy');
       return [
         el('label', { class: 'muted', for: 'prompt-text' }, 'Final prompt — edit it here or ask for changes in the chat.'),
@@ -76,7 +78,8 @@ export function createPanels(root, h) {
         root.replaceChildren(...build(p, view).filter(Boolean));
       }
       const text = root.querySelector('#prompt-text');
-      if (text && document.activeElement !== text && text.value !== p.prompt) text.value = p.prompt;
+      // A prompt that changed elsewhere (an edit-prompt result) replaces the box, even if it has focus.
+      if (text && p.prompt !== shown) { text.value = p.prompt; shown = p.prompt; }
       // Conditions besides the lock: no brief yet, or an empty prompt.
       const write = root.querySelector('#write-prompt-btn');
       if (write) write.dataset.off = p.brief ? '' : '1';

@@ -44,6 +44,26 @@ test('AC-6: foreign Host or Origin is refused with 403; own Host and Origin succ
   } finally { await s.close(); }
 });
 
+/** Sends a raw HTTP request line (one a browser could never send) and returns the status code. */
+function rawRequest(port, target) {
+  return new Promise((resolve, reject) => {
+    const socket = connect(port, '127.0.0.1', () => socket.write(`GET ${target} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nConnection: close\r\n\r\n`));
+    let data = '';
+    socket.on('data', (d) => { data += d; });
+    socket.on('end', () => resolve(Number(data.split(' ')[1])));
+    socket.on('error', reject);
+    socket.setTimeout(5000, () => { socket.destroy(); reject(new Error('no response within 5 s')); });
+  });
+}
+
+test('a request whose address cannot be parsed gets 400 and the server keeps running', async () => {
+  const s = await startServer();
+  try {
+    assert.equal(await rawRequest(s.port, 'http://[bad/x'), 400);
+    assert.equal((await call(s.port, { path: '/api/health' })).status, 200);
+  } finally { await s.close(); }
+});
+
 test('unknown API route returns 404 in the error shape', async () => {
   const s = await startServer();
   try {

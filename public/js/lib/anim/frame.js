@@ -111,7 +111,7 @@ export function cameraAt(camera, t) {
 
 /** The state of one layer at t, or null if it isn't drawn (§3.3 steps 1-6). */
 export function layerAt(layer, t) {
-  if (!(t >= layer.start && t <= layer.end)) return null;
+  if (!(layer.end > layer.start && t >= layer.start && t <= layer.end)) return null;
   const v = {};
   for (const [name, prop] of Object.entries(layer.props)) v[name] = propAt(prop, t, layer.start, layer.ease, name === 'fill');
 

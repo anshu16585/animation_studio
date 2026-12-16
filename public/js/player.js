@@ -52,7 +52,6 @@ export function createPlayer({ canvas, playBtn, scrubber, timeEl }) {
     /** Plays `s` (or the sample when null). A different spec restarts playback from 0. */
     setSpec(s) {
       if (s === raw) return;
-      if (s && raw && JSON.stringify(s) === JSON.stringify(raw)) { raw = s; return; }
       raw = s;
       spec = normalizeSpec(s ?? SAMPLE_SPEC);
       resetDrawLog();

@@ -29,11 +29,18 @@ function waitForFonts() {
 
 class Cancelled extends Error {}
 
+/** The animation time for a frame at `now` ms, recording having started at `start` ms (0…duration s). */
+export function recordingTime(now, start, duration) {
+  return Math.min(duration, Math.max(0, (now - start) / 1000));
+}
+
 /**
  * Records `rawSpec` on the player's canvas for exactly its duration. `onProgress(t, duration)`;
  * `signal` cancels. Resolves to { blob, ext }; rejects with Cancelled or with a hidden-tab error.
  */
 function record(player, rawSpec, { signal, onProgress }) {
+  // rAF doesn't run in a hidden tab, so a recording started there would be a frozen frame.
+  if (document.hidden) return Promise.reject(new Error(MESSAGES.hidden));
   const spec = normalizeSpec(rawSpec);
   const { mimeType, ext } = pickFormat();
   const { canvas, ctx } = player;
@@ -70,7 +77,7 @@ function record(player, rawSpec, { signal, onProgress }) {
     recorder.start();
     const start = performance.now();
     const tick = (now) => {
-      const t = Math.min(spec.duration, (now - start) / 1000);
+      const t = recordingTime(now, start, spec.duration); // rAF's `now` can precede `start` slightly
       drawFrame(ctx, frameAt(spec, t));
       onProgress(t, spec.duration);
       if (t >= spec.duration) finish(null);

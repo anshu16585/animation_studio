@@ -2,7 +2,7 @@
 
 A local app that turns a rough idea into a short animated video. You chat with Claude to shape the idea, approve **one final prompt**, watch a preview, correct it in the same chat, and save the approved video as an MP4 on your computer.
 
-Everything runs on your machine at `http://localhost:5173`. Nothing is hosted.
+Everything runs on your machine at `http://127.0.0.1:5173`. Nothing is hosted.
 
 ## Setup
 
@@ -11,7 +11,7 @@ Everything runs on your machine at `http://localhost:5173`. Nothing is hosted.
 3. Run `npm install`.
 4. Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY=sk-ant-…`. Get a key from the Claude Console at [console.anthropic.com](https://console.anthropic.com) → **API Keys**.
    The app uses only this key. It never uses a Claude login saved on your computer, so all usage is billed to this key.
-5. Start the app in any of these ways; your browser opens at `http://localhost:5173`:
+5. Start the app in any of these ways; your browser opens at `http://127.0.0.1:5173`:
    - run `npm start`
    - press **F5** in VS Code (**Run Animation Studio**)
    - double-click `start-windows.bat` (Windows) or `start-mac.command` (macOS). These install dependencies the first time.

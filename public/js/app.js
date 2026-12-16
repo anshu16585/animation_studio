@@ -64,44 +64,38 @@ async function approveAndSave() {
   const p = store.project;
   if (lock.state !== 'idle' || p.stage !== 'preview' || !p.spec) return;
   if (!canRecord($('#canvas'))) { store.addMessage('system', REC.unsupported); return; }
-  const controller = new AbortController();
-  const token = lock.begin('recording', () => {
-    controller.abort();
-    view.exporting = null;
-    player.release();
-    store.release();
-  });
-  view.exporting = { phase: 'saving' };
-  player.hold();
-  store.update({ stage: 'export' });
-  const outcome = await saveVideo({
-    store, player, signal: controller.signal,
-    onPhase: (phase, info) => {
-      if (!lock.isCurrent(token)) return;
-      const changed = view.exporting?.phase !== phase;
-      view.exporting = { phase, ...info };
-      if (changed) render();
-      const label = document.getElementById('export-label');
-      if (label) label.textContent = exportLabel(view.exporting);
-      const bar = document.getElementById('export-bar');
-      if (bar) bar.style.width = phase === 'recording' ? `${(100 * info.t) / info.duration}%` : phase === 'uploading' ? '100%' : '0%';
+  await lock.run('recording', ({ signal, isCurrent }) => {
+    view.exporting = { phase: 'saving' };
+    player.hold();
+    store.update({ stage: 'export' });
+    return saveVideo({
+      store, player, signal,
+      onPhase: (phase, info) => {
+        if (!isCurrent()) return;
+        const changed = view.exporting?.phase !== phase;
+        view.exporting = { phase, ...info };
+        if (changed) render();
+        const label = document.getElementById('export-label');
+        if (label) label.textContent = exportLabel(view.exporting);
+        const bar = document.getElementById('export-bar');
+        if (bar) bar.style.width = phase === 'recording' ? `${(100 * info.t) / info.duration}%` : phase === 'uploading' ? '100%' : '0%';
+      },
+    });
+  }, {
+    onCancel: () => { view.exporting = null; player.release(); store.release(); },
+    finish: (outcome) => {
+      player.release(); // the player stays usable on the Saved screen (SPEC-001 §3.4.1)
+      store.release();
+      if (outcome.ok) {
+        view.exporting = { phase: 'saved', result: outcome.result };
+        return 'saved';
+      }
+      // Failed: back to preview, unlocked, with the reason in the chat.
+      view.exporting = null;
+      store.update((q) => ({ stage: 'preview', messages: [...q.messages, { role: 'system', text: outcome.message }] }));
+      return 'idle';
     },
   });
-  if (!lock.isCurrent(token) || outcome.cancelled) return;
-  if (outcome.ok) {
-    view.exporting = { phase: 'saved', result: outcome.result };
-    lock.saved(token);
-    player.release(); // the player stays usable on the Saved screen (SPEC-001 §3.4.1)
-    store.release();
-    render();
-    return;
-  }
-  // Failed: back to preview, unlocked, with the reason in the chat.
-  view.exporting = null;
-  lock.end(token);
-  player.release();
-  store.release();
-  store.update((q) => ({ stage: 'preview', messages: [...q.messages, { role: 'system', text: outcome.message }] }));
 }
 
 function keepEditing() {
@@ -156,28 +150,26 @@ function render() {
  * only if Start over hasn't cancelled it meanwhile (SPEC-001 BR-SHELL-14).
  */
 export async function runTask(task, data) {
-  const controller = new AbortController();
-  const token = lock.begin('task', () => { controller.abort(); view.thinking = null; });
-  view.thinking = 'Thinking…';
-  render();
-  const result = await ask(task, data, {
-    signal: controller.signal,
-    onStatus: (text) => { if (lock.isCurrent(token)) { view.thinking = text; render(); } },
-  });
-  if (!lock.isCurrent(token)) return null; // cancelled: drop the late result
-  view.thinking = null;
-  lock.end(token);
-  const p = store.project;
-  if (result.type === 'done') {
-    if (task === 'brief') view.ready = Boolean(result.data.ready);
-    store.update(applyDone(p, task, result.data));
-  } else if (result.type === 'setup') {
-    store.showNotice(result.message === MSG.install ? 'setup-sdk' : 'setup-key', result.message);
+  const run = await lock.run('task', ({ signal, isCurrent }) => {
+    view.thinking = 'Thinking…';
     render();
-  } else if (result.type === 'error') {
-    store.update(applyError(p, result.message));
-  }
-  return result;
+    return ask(task, data, { signal, onStatus: (text) => { if (isCurrent()) { view.thinking = text; render(); } } });
+  }, {
+    onCancel: () => { view.thinking = null; },
+    finish: (result) => {
+      view.thinking = null;
+      const p = store.project;
+      if (result.type === 'done') {
+        if (task === 'brief') view.ready = Boolean(result.data.ready);
+        store.update(applyDone(p, task, result.data));
+      } else if (result.type === 'setup') {
+        store.showNotice(result.message === MSG.install ? 'setup-sdk' : 'setup-key', result.message);
+      } else if (result.type === 'error') {
+        store.update(applyError(p, result.message));
+      }
+    },
+  });
+  return run.current ? run.result : null; // null: not started, or cancelled (late result dropped)
 }
 
 /** A chat message goes to the task for the current stage (SPEC-003 §3.3). */

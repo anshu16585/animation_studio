@@ -42,6 +42,14 @@ test('AC-2: easing curves hit 0 and 1 at the ends; inOut, back and bounce checkp
   near(EASING.bounce(1.5 / 2.75), 0.75);
 });
 
+test('§6: a layer whose end is not after its start is never drawn', () => {
+  const [same, before] = normalizeSpec({ duration: 6, layers: [{ type: 'rect', start: 3, end: 3 }, { type: 'rect', start: 4, end: 2 }] }).layers;
+  for (const t of [2, 3, 4]) {
+    assert.equal(layerAt(same, t), null, `end = start at t = ${t}`);
+    assert.equal(layerAt(before, t), null, `end < start at t = ${t}`);
+  }
+});
+
 test('AC-3: first key at start wins; later first key eases from an explicit base; a default never eases', () => {
   const [atStart, later, noBase] = normalizeSpec({
     layers: [

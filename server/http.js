@@ -93,8 +93,13 @@ export function createRouter({ staticDir, getPort }) {
   const route = (method, path, handler) => routes.set(`${method} ${path}`, handler);
 
   async function handle(req, res) {
-    const url = new URL(req.url, 'http://localhost');
+    let url;
     try {
+      try {
+        url = new URL(req.url, 'http://localhost');
+      } catch {
+        throw new HttpError(400, 'Bad request.');
+      }
       if (url.pathname.startsWith('/api/')) {
         if (!isOwnRequest(req, getPort())) {
           log('warn', 'request_refused', { method: req.method, path: url.pathname, host: req.headers.host, origin: req.headers.origin });
@@ -111,7 +116,7 @@ export function createRouter({ staticDir, getPort }) {
         if (!res.headersSent) sendError(res, err.status, err.message);
         return;
       }
-      log('error', 'request_failed', { method: req.method, path: url.pathname, message: String(err?.message ?? err).slice(0, 300) });
+      log('error', 'request_failed', { method: req.method, path: url?.pathname ?? req.url, message: String(err?.message ?? err).slice(0, 300) });
       if (!res.headersSent) sendError(res, 500, 'Something went wrong in the app. Please try again.');
       else res.destroy();
     }

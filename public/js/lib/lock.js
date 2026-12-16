@@ -47,6 +47,25 @@ export function createLock() {
       set('saved');
     },
     keepEditing() { if (state === 'saved') set('idle'); },
+    /**
+     * Runs `work({ signal, isCurrent })` under the lock, and refuses to start unless idle, so
+     * a second job can never replace the first one's cancel hook. Start over aborts `signal`
+     * and calls `onCancel`. If the work finishes uncancelled, `finish(result)` applies it while
+     * still locked; the lock then goes to 'saved' if finish returns 'saved', otherwise idle.
+     * A cancelled job's result is dropped (BR-SHELL-14). Resolves to { started, current, result }.
+     */
+    async run(kind, work, { onCancel, finish } = {}) {
+      if (state !== 'idle') return { started: false, current: false };
+      const controller = new AbortController();
+      const token = this.begin(kind, () => { controller.abort(); onCancel?.(); });
+      const isCurrent = () => this.isCurrent(token);
+      const result = await work({ signal: controller.signal, isCurrent });
+      if (!isCurrent()) return { started: true, current: false };
+      const next = finish?.(result);
+      if (next === 'saved') this.saved(token);
+      else this.end(token);
+      return { started: true, current: true, result };
+    },
     /** Start over: cancel whatever is in progress and invalidate its late results. */
     cancel() {
       epoch += 1;
